@@ -1,6 +1,6 @@
 # WATCHTOWER — Commercial Monitoring SaaS Platform
 
-> **Status: Phase 0 Completed — Ready for Stakeholder Sign-Off**
+> **Status: Phase 1 Completed — Ready for Stakeholder Sign-Off**
 
 WATCHTOWER is a commercial-grade, multi-tenant monitoring Software-as-a-Service (SaaS) platform engineered to provide 360-degree observability across websites, APIs, bare-metal servers, cloud VMs, background cron jobs, network hardware, security events, and industrial IoT equipment.
 
@@ -8,10 +8,9 @@ WATCHTOWER is a commercial-grade, multi-tenant monitoring Software-as-a-Service 
 
 ## Technical Documentation Index
 
-All architectural specifications, designs, and roadmaps are finalized and documented:
-
+### Foundational Architecture Blueprints (Phase 0)
 1. [PROJECT_OVERVIEW.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/PROJECT_OVERVIEW.md) — Product vision, 6 monitoring pillars, target personas, and scope boundaries.
-2. [REQUIREMENTS.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/REQUIREMENTS.md) — Complete functional (FR-1 through FR-11) and non-functional (NFR-1 through NFR-5) specifications.
+2. [REQUIREMENTS.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/REQUIREMENTS.md) — Complete functional (FR-1 to FR-11) and non-functional (NFR-1 to NFR-5) specifications.
 3. [ARCHITECTURE.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/ARCHITECTURE.md) — Monorepo topology, distributed worker engine, BullMQ message flows, and Mermaid diagrams.
 4. [DATABASE_DESIGN.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/DATABASE_DESIGN.md) — Complete PostgreSQL + Prisma schema, multi-tenant isolation, declarative table partitioning, and ERD.
 5. [API_DESIGN.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/API_DESIGN.md) — REST endpoint catalog, DTO contracts, WebSocket telemetry gateway, and rate limiting.
@@ -22,22 +21,41 @@ All architectural specifications, designs, and roadmaps are finalized and docume
 10. [TECHNICAL_DECISIONS.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/TECHNICAL_DECISIONS.md) — Architectural Decision Records (ADR-001 through ADR-010).
 11. [PROJECT_STATUS.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/PROJECT_STATUS.md) — Phase status matrix, gate checklist, and execution hold notice.
 
+### Implementation & Setup Documentation (Phase 1)
+12. [DEVELOPMENT_SETUP.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/DEVELOPMENT_SETUP.md) — Local development guide, prerequisites, step-by-step setup, and testing commands.
+13. [PROJECT_STRUCTURE.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/PROJECT_STRUCTURE.md) — Monorepo directory map and package dependency graph.
+14. [ENVIRONMENT_VARIABLES.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/ENVIRONMENT_VARIABLES.md) — Environment variables dictionary and security guidelines.
+15. [PHASE_1_REPORT.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/PHASE_1_REPORT.md) — Formal Phase 1 technical completion report and acceptance verification.
+
 ---
 
-## Workspace Monorepo Layout
+## Quick Start
 
+```bash
+# 1. Install dependencies
+pnpm install
+
+# 2. Configure environment
+cp .env.example .env
+
+# 3. Generate Prisma client & sync schema
+pnpm db:generate
+pnpm db:push
+
+# 4. Verify code quality & tests
+pnpm typecheck
+pnpm lint
+pnpm test
+
+# 5. Build all packages
+pnpm build
+
+# 6. Start development servers
+pnpm dev
 ```
-watchtower/
-├── apps/
-│   ├── web/                     # Next.js 15+ frontend (React, Tailwind CSS, shadcn/ui, Recharts)
-│   ├── api/                     # NestJS backend (REST API, WebSocket Gateway, Auth, RBAC)
-│   ├── worker/                  # BullMQ background workers (Synthetic probes, metrics, alerts, notifications)
-│   └── agent/                   # Cross-platform monitoring daemon (systeminformation, outbound TLS)
-├── packages/
-│   ├── database/                # Prisma ORM schema, migrations, and tenant-scoped client
-│   ├── shared/                  # Common TypeScript types, enums, and constants
-│   ├── validators/              # Zod validation schemas shared across web, api, and agent
-│   └── config/                  # Shared ESLint, Prettier, and TypeScript configurations
-├── infrastructure/              # Docker, Caddyfile, and deployment orchestration
-└── docs/                        # Complete technical architecture documentation
-```
+
+- Web Dashboard: `http://localhost:3000`
+- REST API Gateway: `http://localhost:4000/api/v1`
+- OpenAPI Swagger Docs: `http://localhost:4000/api/docs`
+- Health Liveness Probe: `http://localhost:4000/api/v1/health/liveness`
+- Health Readiness Probe: `http://localhost:4000/api/v1/health/readiness`

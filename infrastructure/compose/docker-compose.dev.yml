@@ -1,0 +1,47 @@
+version: '3.8'
+
+networks:
+  watchtower-dev-net:
+    driver: bridge
+
+volumes:
+  watchtower_postgres_dev_data:
+  watchtower_redis_dev_data:
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: watchtower-dev-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: watchtower
+      POSTGRES_PASSWORD: watchtower_dev_secret
+      POSTGRES_DB: watchtower
+    ports:
+      - "5432:5432"
+    volumes:
+      - watchtower_postgres_dev_data:/var/lib/postgresql/data
+    networks:
+      - watchtower-dev-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U watchtower -d watchtower"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: watchtower-dev-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - watchtower_redis_dev_data:/data
+    networks:
+      - watchtower-dev-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5

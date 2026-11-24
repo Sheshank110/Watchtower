@@ -1,0 +1,30 @@
+export declare const API_PREFIX = "/api/v1";
+export declare const DEFAULT_MONITOR_INTERVAL_SECONDS = 60;
+export declare const MIN_MONITOR_INTERVAL_SECONDS = 10;
+export declare const MAX_MONITOR_INTERVAL_SECONDS = 3600;
+export declare const DEFAULT_TIMEOUT_SECONDS = 10;
+export declare const MAX_TIMEOUT_SECONDS = 60;
+export declare const DEFAULT_GRACE_PERIOD_SECONDS = 300;
+export declare const AGENT_METRIC_INTERVAL_SECONDS = 30;
+export declare const DEFAULT_PAGINATION_PAGE = 1;
+export declare const DEFAULT_PAGINATION_LIMIT = 25;
+export declare const MAX_PAGINATION_LIMIT = 100;
+export declare const ErrorCodes: {
+    readonly UNAUTHORIZED: "UNAUTHORIZED";
+    readonly FORBIDDEN: "FORBIDDEN";
+    readonly INVALID_CREDENTIALS: "INVALID_CREDENTIALS";
+    readonly TOKEN_EXPIRED: "TOKEN_EXPIRED";
+    readonly MFA_REQUIRED: "MFA_REQUIRED";
+    readonly VALIDATION_ERROR: "VALIDATION_ERROR";
+    readonly BAD_REQUEST: "BAD_REQUEST";
+    readonly NOT_FOUND: "NOT_FOUND";
+    readonly CONFLICT: "CONFLICT";
+    readonly RESOURCE_EXISTS: "RESOURCE_EXISTS";
+    readonly TENANT_MISMATCH: "TENANT_MISMATCH";
+    readonly QUOTA_EXCEEDED: "QUOTA_EXCEEDED";
+    readonly TOO_MANY_REQUESTS: "TOO_MANY_REQUESTS";
+    readonly INTERNAL_SERVER_ERROR: "INTERNAL_SERVER_ERROR";
+    readonly SERVICE_UNAVAILABLE: "SERVICE_UNAVAILABLE";
+};
+export type ErrorCode = (typeof ErrorCodes)[keyof typeof ErrorCodes];
+//# sourceMappingURL=index.d.ts.map

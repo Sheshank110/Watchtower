@@ -1,0 +1,142 @@
+# WATCHTOWER — Project Structure & Monorepo Topology
+
+## 1. Directory Tree & Package Roles
+
+```
+watchtower/
+├── apps/
+│   ├── web/                          # Next.js 15+ Enterprise Web Dashboard
+│   │   ├── src/
+│   │   │   ├── app/                  # App Router: layout, page, loading, error, not-found
+│   │   │   ├── components/           # shadcn/ui components (button, card, badge, skeleton, etc.)
+│   │   │   │   ├── layout/           # Sidebar, Header, OrgSwitcher, Navigation
+│   │   │   │   ├── ui/               # Reusable atomic UI primitives
+│   │   │   │   └── theme-provider.tsx # Next-themes dark/light mode provider
+│   │   │   └── lib/                  # Utilities (cn helper via clsx + tailwind-merge)
+│   │   ├── e2e/                      # Playwright end-to-end smoke tests
+│   │   ├── tailwind.config.ts        # Tailwind CSS configuration with dark mode
+│   │   ├── postcss.config.mjs        # PostCSS configuration
+│   │   ├── playwright.config.ts      # Playwright test configuration
+│   │   ├── jest.config.js            # React Testing Library configuration
+│   │   ├── package.json
+│   │   └── tsconfig.json
+│   │
+│   └── api/                          # NestJS Backend API & Gateway
+│       ├── src/
+│       │   ├── common/               # Global filters, interceptors, pipes
+│       │   │   ├── filters/          # HttpExceptionFilter (standardized error envelopes)
+│       │   │   ├── interceptors/     # LoggingInterceptor, TransformInterceptor (ApiResponse)
+│       │   │   └── pipes/            # ZodValidationPipe
+│       │   ├── config/               # AppConfigModule & AppConfigService (Zod validation)
+│       │   ├── database/             # PrismaModule & PrismaService (PostgreSQL ping)
+│       │   ├── redis/                # RedisModule & RedisService (Redis ping)
+│       │   ├── events/               # EventsGateway (WebSocket namespace /ws/telemetry)
+│       │   ├── health/               # HealthController & HealthService (liveness/readiness)
+│       │   ├── app.module.ts         # Root NestJS module
+│       │   └── main.ts               # Application bootstrap, Swagger, CORS, pipes
+│       ├── test/                     # Supertest end-to-end integration tests
+│       ├── jest.config.js            # Jest configuration with ts-jest
+│       ├── nest-cli.json             # NestJS CLI configuration
+│       ├── package.json
+│       └── tsconfig.json
+│
+├── packages/
+│   ├── shared/                       # Common Domain Types, Enums & Constants
+│   │   ├── src/
+│   │   │   ├── enums/                # UserRole, SubscriptionTier, MonitorType, IncidentStatus, etc.
+│   │   │   ├── types/                # ApiResponse<T>, ApiErrorResponse, HealthCheckResult, DTOs
+│   │   │   ├── constants/            # API_PREFIX, check intervals, quotas, ErrorCodes
+│   │   │   └── index.ts
+│   │   ├── package.json
+│   │   └── tsconfig.json
+│   │
+│   ├── validators/                   # Shared Zod Validation Schemas
+│   │   ├── src/
+│   │   │   ├── env.validator.ts      # Environment variable schema validation
+│   │   │   ├── pagination.validator.ts# Pagination query params schema
+│   │   │   ├── auth.validator.ts     # User login & registration schemas
+│   │   │   ├── monitor.validator.ts  # Synthetic monitor creation & update schemas
+│   │   │   ├── agent.validator.ts    # Agent enrollment & telemetry payload schemas
+│   │   │   └── index.ts
+│   │   ├── package.json
+│   │   └── tsconfig.json
+│   │
+│   ├── database/                     # Prisma ORM Schema & Tenant-Scoped Client
+│   │   ├── prisma/
+│   │   │   └── schema.prisma         # Complete multi-tenant relational schema
+│   │   ├── src/
+│   │   │   ├── client.ts             # Prisma singleton & createTenantPrismaClient()
+│   │   │   ├── seed.ts               # Development seed script for subscription plans
+│   │   │   └── index.ts              # Exports PrismaClient and tenant helper
+│   │   ├── package.json
+│   │   └── tsconfig.json
+│   │
+│   └── config/                       # Shared Tooling Configurations
+│       ├── src/
+│       │   └── index.ts
+│       └── package.json
+│
+├── infrastructure/                   # Docker & Orchestration
+│   ├── docker/
+│   │   ├── Dockerfile.web            # Multi-stage production Dockerfile for Next.js
+│   │   └── Dockerfile.api            # Multi-stage production Dockerfile for NestJS
+│   └── compose/
+│       ├── docker-compose.yml        # Full production stack (Caddy, Web, API, DB, Redis)
+│       └── docker-compose.dev.yml    # Development stack (PostgreSQL 16 + Redis 7)
+│
+├── docs/                             # Complete Technical Architecture Documentation
+│   ├── PROJECT_OVERVIEW.md
+│   ├── REQUIREMENTS.md
+│   ├── ARCHITECTURE.md
+│   ├── DATABASE_DESIGN.md
+│   ├── API_DESIGN.md
+│   ├── SECURITY_ARCHITECTURE.md
+│   ├── AGENT_ARCHITECTURE.md
+│   ├── DEPLOYMENT_ARCHITECTURE.md
+│   ├── DEVELOPMENT_ROADMAP.md
+│   ├── TECHNICAL_DECISIONS.md
+│   ├── PROJECT_STATUS.md
+│   ├── DEVELOPMENT_SETUP.md
+│   ├── PROJECT_STRUCTURE.md
+│   ├── ENVIRONMENT_VARIABLES.md
+│   └── PHASE_1_REPORT.md
+│
+├── scripts/                          # Verification and Operational Utilities
+│   ├── start-dev-services.js         # Docker dev launcher
+│   ├── verify-phase1-database.js     # Embedded PostgreSQL & Prisma push test
+│   ├── verify-redis.js               # Redis client operations test
+│   └── verify-apps-live.js           # Live API and Web server integration test
+│
+├── .env.example                      # Environment variables template
+├── .env                              # Local development environment configuration
+├── .gitignore                        # Git exclusion rules
+├── .prettierrc                       # Prettier configuration
+├── .prettierignore                   # Prettier exclusions
+├── eslint.config.mjs                 # Flat ESLint 9 configuration
+├── package.json                      # Monorepo root package definition
+├── pnpm-workspace.yaml               # pnpm workspace definition & allowed builds
+├── tsconfig.base.json                # Shared root TypeScript compiler options
+└── turbo.json                        # Turborepo task pipeline orchestration
+```
+
+---
+
+## 2. Package Dependency Graph
+
+```mermaid
+graph TD
+    Shared["@watchtower/shared"]
+    Validators["@watchtower/validators"]
+    Database["@watchtower/database"]
+    Config["@watchtower/config"]
+    API["@watchtower/api"]
+    Web["@watchtower/web"]
+
+    Validators --> Shared
+    API --> Database
+    API --> Shared
+    API --> Validators
+    Web --> Shared
+    Web --> Validators
+    Database --> Config
+```
