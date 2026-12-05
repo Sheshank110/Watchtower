@@ -25,17 +25,16 @@ sequenceDiagram
     participant Redis as Redis Session Cache
     participant DB as PostgreSQL Database
 
-    User->>API: POST /api/v1/auth/login { email, password, totpCode }
+    User->>API: POST /api/v1/auth/login { email, password }
     API->>DB: Query User by email
-    DB-->>API: Return User with passwordHash, mfaSecret
+    DB-->>API: Return User with Argon2id passwordHash
     API->>API: Verify Password with Argon2id (m=65536, t=3, p=4)
-    alt MFA Enabled
-        API->>API: Verify TOTP RFC 6238 Token
-    end
-    API->>API: Generate Cryptographically Secure Session ID (256-bit)
-    API->>Redis: Store Session Metadata (userId, activeOrgId, TTL=7d)
-    API-->>User: Set-Cookie: wt_session=<token>; HttpOnly; Secure; SameSite=Lax
+    API->>DB: Create UserSession (SHA-256 refreshTokenHash, tokenFamily)
+    API->>API: Sign short-lived HS256 JWT (15m) + generate CSRF token
+    API-->>User: Set-Cookie: wt_access_token (HttpOnly), wt_refresh_token (HttpOnly), wt_csrf_token
 ```
+
+> **Phase 2 Implementation Note**: Server-side sessions and refresh token families are persisted in PostgreSQL (`user_sessions`) so revocation and refresh token reuse detection remain strongly consistent even if Redis cache restarts. See [SECURITY_IMPLEMENTATION.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/SECURITY_IMPLEMENTATION.md) for full Phase 2 control details.
 
 ### 2.1 Password Hashing Specification
 - **Algorithm**: `Argon2id` (RFC 9106)

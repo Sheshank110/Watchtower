@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { API_PREFIX } from '@watchtower/shared';
+import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
@@ -13,6 +14,9 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   const configService = app.get(AppConfigService);
+
+  // Cookie parser for HttpOnly JWT & CSRF tokens
+  app.use(cookieParser());
 
   // Global API Prefix (/api/v1)
   app.setGlobalPrefix(API_PREFIX.replace(/^\//, ''));
@@ -26,6 +30,7 @@ async function bootstrap() {
       'Content-Type',
       'Authorization',
       'X-Api-Key',
+      'X-CSRF-Token',
       'X-Organization-Id',
       'X-Agent-Id',
       'X-Agent-Signature',
@@ -66,10 +71,16 @@ async function bootstrap() {
   const host = configService.apiHost;
 
   await app.listen(port, host);
-  logger.log(`Watchtower API Server successfully listening on http://${host}:${port}`);
+  logger.log(
+    `Watchtower API Server successfully listening on http://${host}:${port}`,
+  );
   logger.log(`API Documentation available at http://${host}:${port}/api/docs`);
-  logger.log(`Health liveness probe: http://${host}:${port}${API_PREFIX}/health/liveness`);
-  logger.log(`Health readiness probe: http://${host}:${port}${API_PREFIX}/health/readiness`);
+  logger.log(
+    `Health liveness probe: http://${host}:${port}${API_PREFIX}/health/liveness`,
+  );
+  logger.log(
+    `Health readiness probe: http://${host}:${port}${API_PREFIX}/health/readiness`,
+  );
 }
 
 bootstrap().catch((err) => {

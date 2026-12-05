@@ -127,25 +127,60 @@ model Organization {
 }
 
 model User {
-  id                    String                 @id @default(uuid()) @db.Uuid
-  email                 String                 @unique @db.VarChar(255)
-  passwordHash          String                 @map("password_hash") @db.VarChar(255)
-  fullName              String                 @map("full_name") @db.VarChar(100)
-  isEmailVerified       Boolean                @default(false) @map("is_email_verified")
-  mfaEnabled            Boolean                @default(false) @map("mfa_enabled")
-  mfaSecret             String?                @map("mfa_secret") @db.VarChar(255)
-  mfaBackupCodes        String[]               @default([]) @map("mfa_backup_codes")
-  createdAt             DateTime               @default(now()) @map("created_at")
-  updatedAt             DateTime               @updatedAt @map("updated_at")
-  deletedAt             DateTime?              @map("deleted_at")
+  id                      String                   @id @default(uuid()) @db.Uuid
+  email                   String                   @unique @db.VarChar(255)
+  passwordHash            String                   @map("password_hash") @db.VarChar(255)
+  fullName                String                   @map("full_name") @db.VarChar(100)
+  isEmailVerified         Boolean                  @default(false) @map("is_email_verified")
+  emailVerifiedAt         DateTime?                @map("email_verified_at")
+  isActive                Boolean                  @default(true) @map("is_active")
+  lastLoginAt             DateTime?                @map("last_login_at")
+  passwordChangedAt       DateTime?                @map("password_changed_at")
+  mfaEnabled              Boolean                  @default(false) @map("mfa_enabled")
+  mfaSecret               String?                  @map("mfa_secret") @db.VarChar(255)
+  mfaBackupCodes          String[]                 @default([]) @map("mfa_backup_codes")
+  createdAt               DateTime                 @default(now()) @map("created_at")
+  updatedAt               DateTime                 @updatedAt @map("updated_at")
+  deletedAt               DateTime?                @map("deleted_at")
 
-  memberships           OrganizationMember[]
-  sessions              Session[]
-  auditLogs             AuditLog[]
-  createdApiKeys        ApiKey[]
+  memberships             OrganizationMember[]
+  sessions                UserSession[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
+  sentInvitations         OrganizationInvitation[] @relation("InvitedByUser")
+  auditLogs               AuditLog[]
+  createdApiKeys          ApiKey[]                 @relation("CreatedApiKeys")
+  revokedApiKeys          ApiKey[]                 @relation("RevokedApiKeys")
 
   @@index([email])
   @@map("users")
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  code        String           @unique @db.VarChar(100)
+  name        String           @db.VarChar(100)
+  description String?          @db.VarChar(255)
+  category    String           @db.VarChar(50)
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  roles       RolePermission[]
+
+  @@index([category])
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String           @id @default(uuid()) @db.Uuid
+  role         OrganizationRole
+  permissionId String           @map("permission_id") @db.Uuid
+  createdAt    DateTime         @default(now()) @map("created_at")
+
+  permission   Permission       @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([role, permissionId])
+  @@index([role])
+  @@map("role_permissions")
 }
 
 model OrganizationMember {
@@ -165,74 +200,132 @@ model OrganizationMember {
   @@map("organization_members")
 }
 
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  REVOKED
+  EXPIRED
+}
+
 model OrganizationInvitation {
-  id              String            @id @default(uuid()) @db.Uuid
-  organizationId  String            @map("organization_id") @db.Uuid
-  email           String            @db.VarChar(255)
-  role            OrganizationRole  @default(MEMBER)
-  token           String            @unique @db.VarChar(255)
-  expiresAt       DateTime          @map("expires_at")
-  createdAt       DateTime          @default(now()) @map("created_at")
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  invitedById    String           @map("invited_by_id") @db.Uuid
+  email          String           @db.VarChar(255)
+  role           OrganizationRole @default(MEMBER)
+  tokenHash      String           @unique @map("token_hash") @db.VarChar(255)
+  status         InvitationStatus @default(PENDING)
+  expiresAt      DateTime         @map("expires_at")
+  acceptedAt     DateTime?        @map("accepted_at")
+  rejectedAt     DateTime?        @map("rejected_at")
+  revokedAt      DateTime?        @map("revoked_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
 
-  organization    Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedBy      User             @relation("InvitedByUser", fields: [invitedById], references: [id], onDelete: Cascade)
 
-  @@index([organizationId])
-  @@index([token])
+  @@index([organizationId, status])
+  @@index([email])
+  @@index([tokenHash])
   @@map("organization_invitations")
 }
 
-model Session {
-  id           String    @id @default(uuid()) @db.Uuid
-  userId       String    @map("user_id") @db.Uuid
-  tokenHash    String    @unique @map("token_hash") @db.VarChar(255)
-  ipAddress    String?   @map("ip_address") @db.VarChar(45)
-  userAgent    String?   @map("user_agent") @db.Text
-  expiresAt    DateTime  @map("expires_at")
-  createdAt    DateTime  @default(now()) @map("created_at")
+model UserSession {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  refreshTokenHash String    @unique @map("refresh_token_hash") @db.VarChar(255)
+  tokenFamily      String    @map("token_family") @db.Uuid
+  generation       Int       @default(1)
+  ipAddress        String?   @map("ip_address") @db.VarChar(45)
+  userAgent        String?   @map("user_agent") @db.Text
+  lastActivityAt   DateTime  @default(now()) @map("last_activity_at")
+  expiresAt        DateTime  @map("expires_at")
+  revokedAt        DateTime? @map("revoked_at")
+  revokedReason    String?   @map("revoked_reason") @db.VarChar(100)
+  createdAt        DateTime  @default(now()) @map("created_at")
 
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([tokenFamily])
+  @@index([refreshTokenHash])
+  @@map("user_sessions")
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(255)
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([tokenHash])
-  @@map("sessions")
+  @@map("email_verification_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(255)
+  ipAddress String?   @map("ip_address") @db.VarChar(45)
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("password_reset_tokens")
 }
 
 model ApiKey {
-  id              String        @id @default(uuid()) @db.Uuid
-  organizationId  String        @map("organization_id") @db.Uuid
-  createdById     String        @map("created_by_id") @db.Uuid
-  name            String        @db.VarChar(100)
-  keyPrefix       String        @map("key_prefix") @db.VarChar(16)
-  keyHash         String        @unique @map("key_hash") @db.VarChar(255)
-  scopes          String[]      @default(["*"])
-  lastUsedAt      DateTime?     @map("last_used_at")
-  expiresAt       DateTime?     @map("expires_at")
-  createdAt       DateTime      @default(now()) @map("created_at")
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  createdById    String       @map("created_by_id") @db.Uuid
+  revokedById    String?      @map("revoked_by_id") @db.Uuid
+  name           String       @db.VarChar(100)
+  keyPrefix      String       @map("key_prefix") @db.VarChar(24)
+  keyHash        String       @unique @map("key_hash") @db.VarChar(255)
+  scopes         String[]     @default(["organization:read"])
+  lastUsedAt     DateTime?    @map("last_used_at")
+  expiresAt      DateTime?    @map("expires_at")
+  revokedAt      DateTime?    @map("revoked_at")
+  rotatedFromId  String?      @map("rotated_from_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at")
 
-  organization    Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  createdBy       User          @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User         @relation("CreatedApiKeys", fields: [createdById], references: [id], onDelete: Cascade)
+  revokedBy      User?        @relation("RevokedApiKeys", fields: [revokedById], references: [id], onDelete: SetNull)
 
-  @@index([organizationId])
+  @@index([organizationId, revokedAt])
   @@index([keyHash])
   @@map("api_keys")
 }
 
 model AuditLog {
-  id              String        @id @default(uuid()) @db.Uuid
-  organizationId  String        @map("organization_id") @db.Uuid
-  userId          String?       @map("user_id") @db.Uuid
-  action          String        @db.VarChar(100)
-  entity          String        @db.VarChar(50)
-  entityId        String?       @map("entity_id") @db.VarChar(100)
-  metadata        Json?         @db.JsonB
-  ipAddress       String?       @map("ip_address") @db.VarChar(45)
-  userAgent       String?       @map("user_agent") @db.Text
-  createdAt       DateTime      @default(now()) @map("created_at")
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String?       @map("organization_id") @db.Uuid
+  userId         String?       @map("user_id") @db.Uuid
+  action         String        @db.VarChar(100)
+  entity         String        @db.VarChar(50)
+  entityId       String?       @map("entity_id") @db.VarChar(100)
+  metadata       Json?         @db.JsonB
+  ipAddress      String?       @map("ip_address") @db.VarChar(45)
+  userAgent      String?       @map("user_agent") @db.Text
+  createdAt      DateTime      @default(now()) @map("created_at")
 
-  organization    Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user            User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
   @@index([entity, entityId])
   @@map("audit_logs")
 }

@@ -1,22 +1,36 @@
 'use client';
 
 import * as React from 'react';
-import { Bell, CheckCircle2, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
+import { CheckCircle2, ShieldCheck } from 'lucide-react';
+import { useAuth } from '@/contexts/auth-context';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { ThemeToggle } from '../theme-toggle';
 
 export function AppHeader() {
+  const { user, activeOrganization, isAuthenticated } = useAuth();
+
+  const initials = React.useMemo(() => {
+    if (!user?.fullName) return 'WT';
+    return user.fullName
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('');
+  }, [user]);
+
   return (
     <header className="h-16 border-b bg-card px-6 flex items-center justify-between shrink-0">
-      <div className="flex items-center gap-3">
-        <h1 className="text-sm font-semibold text-foreground">
-          Infrastructure Overview
+      <div className="flex items-center gap-3 min-w-0">
+        <h1 className="text-sm font-semibold text-foreground truncate">
+          {activeOrganization ? activeOrganization.name : 'Infrastructure Overview'}
         </h1>
         <span className="text-muted-foreground/60">/</span>
         <Badge
           variant="outline"
-          className="text-xs font-normal gap-1 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+          className="text-xs font-normal gap-1 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 shrink-0"
         >
           <CheckCircle2 className="h-3 w-3" />
           API Healthy
@@ -29,17 +43,35 @@ export function AppHeader() {
           <span>Tenant Isolation Active</span>
         </div>
 
-        <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground">
-          <Bell className="h-4 w-4" />
-          <span className="sr-only">Notifications</span>
-        </Button>
-
         <ThemeToggle />
 
-        {/* User Avatar Placeholder */}
-        <div className="h-8 w-8 rounded-full bg-primary/20 text-primary border border-primary/30 flex items-center justify-center font-bold text-xs select-none">
-          SA
-        </div>
+        {isAuthenticated && user ? (
+          <Link
+            href="/settings/profile"
+            className="flex items-center gap-2.5 pl-1 hover:opacity-85 transition-opacity"
+          >
+            <div className="hidden sm:block text-right">
+              <p className="text-xs font-medium text-foreground leading-none">
+                {user.fullName}
+              </p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                {user.email}
+              </p>
+            </div>
+            <div className="h-8 w-8 rounded-full bg-primary/20 text-primary border border-primary/30 flex items-center justify-center font-bold text-xs select-none">
+              {initials}
+            </div>
+          </Link>
+        ) : (
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/login">Sign In</Link>
+            </Button>
+            <Button size="sm" asChild>
+              <Link href="/register">Get Started</Link>
+            </Button>
+          </div>
+        )}
       </div>
     </header>
   );

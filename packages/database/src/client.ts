@@ -9,7 +9,7 @@ export const prisma =
   new PrismaClient({
     log:
       process.env.NODE_ENV === 'development'
-        ? ['query', 'error', 'warn']
+        ? ['error', 'warn']
         : ['error'],
   });
 
@@ -17,25 +17,106 @@ if (process.env.NODE_ENV !== 'production') {
   globalThis.__prisma = prisma;
 }
 
+const TENANT_SCOPED_MODELS = new Set<string>([
+  'OrganizationMember',
+  'OrganizationInvitation',
+  'ApiKey',
+  'AuditLog',
+  'MonitorGroup',
+  'Monitor',
+  'MonitorCheckResult',
+  'Agent',
+  'AgentEnrollmentToken',
+  'AgentMetric',
+  'HeartbeatCheck',
+  'NetworkDevice',
+  'IoTDevice',
+  'IoTTelemetry',
+  'SecurityEvent',
+  'AlertPolicy',
+  'NotificationChannel',
+  'Incident',
+  'Subscription',
+]);
+
 /**
  * Creates a tenant-isolated Prisma client extension.
- * Automatically scopes findMany, findFirst, create, update, and delete queries to the given organizationId.
+ * Automatically scopes queries on tenant-owned models to the given organizationId.
  */
-export function createTenantPrismaClient(organizationId: string) {
-  return prisma.$extends({
+export function createTenantPrismaClient(
+  organizationId: string,
+  baseClient: PrismaClient = prisma,
+) {
+  return baseClient.$extends({
     query: {
       $allModels: {
-        async findMany({ args, query }) {
-          args.where = { ...args.where, organizationId };
+        async findMany({ model, args, query }) {
+          if (TENANT_SCOPED_MODELS.has(model)) {
+            args.where = { ...args.where, organizationId };
+          }
           return query(args);
         },
-        async findFirst({ args, query }) {
-          args.where = { ...args.where, organizationId };
+        async findFirst({ model, args, query }) {
+          if (TENANT_SCOPED_MODELS.has(model)) {
+            args.where = { ...args.where, organizationId };
+          }
           return query(args);
         },
-        async create({ args, query }) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          args.data = { ...(args.data as any), organizationId };
+        async findFirstOrThrow({ model, args, query }) {
+          if (TENANT_SCOPED_MODELS.has(model)) {
+            args.where = { ...args.where, organizationId };
+          }
+          return query(args);
+        },
+        async findUnique({ model, args, query }) {
+          const result = await query(args);
+          if (
+            result &&
+            TENANT_SCOPED_MODELS.has(model) &&
+            'organizationId' in result &&
+            (result as { organizationId?: string | null }).organizationId !== organizationId
+          ) {
+            return null;
+          }
+          return result;
+        },
+        async count({ model, args, query }) {
+          if (TENANT_SCOPED_MODELS.has(model)) {
+            args.where = { ...args.where, organizationId };
+          }
+          return query(args);
+        },
+        async create({ model, args, query }) {
+          if (TENANT_SCOPED_MODELS.has(model)) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            args.data = { ...(args.data as any), organizationId };
+          }
+          return query(args);
+        },
+        async update({ model, args, query }) {
+          if (TENANT_SCOPED_MODELS.has(model)) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            args.where = { ...(args.where as any), organizationId };
+          }
+          return query(args);
+        },
+        async updateMany({ model, args, query }) {
+          if (TENANT_SCOPED_MODELS.has(model)) {
+            args.where = { ...args.where, organizationId };
+          }
+          return query(args);
+        },
+        async delete({ model, args, query }) {
+          if (TENANT_SCOPED_MODELS.has(model)) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            args.where = { ...(args.where as any), organizationId };
+          }
+          return query(args);
+        },
+        async deleteMany({ model, args, query }) {
+          if (TENANT_SCOPED_MODELS.has(model)) {
+            args.where = { ...args.where, organizationId };
+          }
           return query(args);
         },
       },

@@ -55,39 +55,56 @@ Requests must provide one of the following authentication mechanisms:
 
 ## 2. Comprehensive Endpoint Catalog
 
-### 2.1 Authentication & Profile (`/api/v1/auth`)
+### 2.1 Authentication & Sessions (`/api/v1/auth` & `/api/v1/sessions`)
 
 | Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/auth/register` | Register new user account and default organization | Public |
-| `POST` | `/api/v1/auth/login` | Authenticate with email/password; returns session cookie/JWT | Public |
-| `POST` | `/api/v1/auth/logout` | Invalidate current session token in Redis and clear cookie | Authenticated |
-| `GET` | `/api/v1/auth/me` | Fetch authenticated user profile and organization list | Authenticated |
-| `POST` | `/api/v1/auth/mfa/setup` | Generate TOTP secret and QR code data URL | Authenticated |
-| `POST` | `/api/v1/auth/mfa/verify` | Confirm TOTP token and activate MFA | Authenticated |
-| `POST` | `/api/v1/auth/password-reset/request` | Dispatch password reset email with signed token | Public |
-| `POST` | `/api/v1/auth/password-reset/confirm` | Reset password using valid cryptographic token | Public |
+| `POST` | `/api/v1/auth/register` | Register new user account and optional initial organization | Public |
+| `POST` | `/api/v1/auth/login` | Authenticate with email/password; sets HttpOnly JWT + refresh + CSRF cookies | Public |
+| `POST` | `/api/v1/auth/refresh` | Rotate refresh token (with token-family reuse detection) | Refresh Cookie / Token |
+| `POST` | `/api/v1/auth/logout` | Revoke current session and clear cookies | Authenticated |
+| `POST` | `/api/v1/auth/logout-all` | Revoke all active sessions for current user | Authenticated |
+| `POST` | `/api/v1/auth/verify-email` | Consume one-time email verification token | Public |
+| `POST` | `/api/v1/auth/resend-verification` | Resend verification email (generic anti-enumeration response) | Public |
+| `POST` | `/api/v1/auth/forgot-password` | Request one-time password recovery email (generic response) | Public |
+| `POST` | `/api/v1/auth/reset-password` | Consume reset token, update password, revoke all active sessions | Public |
+| `GET` | `/api/v1/sessions` | List active server-side sessions for authenticated user | Authenticated |
+| `DELETE` | `/api/v1/sessions/:sessionId` | Revoke a specific active session | Authenticated |
 
-### 2.2 Organizations & Team RBAC (`/api/v1/orgs`)
+### 2.1b User Profile (`/api/v1/users`)
 
-| Method | Endpoint | Description | Minimum Role |
+| Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/orgs` | List organizations accessible to current user | User |
-| `POST` | `/api/v1/orgs` | Create new organization workspace | User |
-| `GET` | `/api/v1/orgs/:id` | Get organization details and current subscription tier | Viewer |
-| `PATCH` | `/api/v1/orgs/:id` | Update organization name and settings | Admin |
-| `GET` | `/api/v1/orgs/:id/members` | List members and their assigned roles | Viewer |
-| `POST` | `/api/v1/orgs/:id/invites` | Send invitation link to prospective member email | Admin |
-| `DELETE` | `/api/v1/orgs/:id/members/:userId` | Remove member from organization | Admin |
-| `PATCH` | `/api/v1/orgs/:id/members/:userId` | Change member role (Owner, Admin, Member, Viewer) | Owner |
+| `GET` | `/api/v1/users/me` | Fetch authenticated user profile and organization memberships | Authenticated |
+| `PATCH` | `/api/v1/users/me` | Update authenticated user profile | Authenticated |
+| `POST` | `/api/v1/users/me/change-password` | Update password and revoke all other active sessions | Authenticated |
 
-### 2.3 API Keys Management (`/api/v1/api-keys`)
+### 2.2 Organizations, Members & Invitations (`/api/v1/organizations`)
 
-| Method | Endpoint | Description | Minimum Role |
+| Method | Endpoint | Description | Permission / Role |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/api-keys` | List active API keys (hashes hidden, prefixes shown) | Admin |
-| `POST` | `/api/v1/api-keys` | Generate new API key with name, scopes, and expiration | Admin |
-| `DELETE` | `/api/v1/api-keys/:id` | Immediately revoke and delete API key | Admin |
+| `POST` | `/api/v1/organizations` | Create new organization workspace and assign caller as OWNER | Authenticated User |
+| `GET` | `/api/v1/organizations` | List organizations accessible to current user | Authenticated User |
+| `GET` | `/api/v1/organizations/:organizationId` | Get organization details | `organization:read` |
+| `PATCH` | `/api/v1/organizations/:organizationId` | Update organization name and slug | `organization:update` |
+| `GET` | `/api/v1/organizations/:organizationId/members` | List members and their assigned roles | `member:read` |
+| `PATCH` | `/api/v1/organizations/:organizationId/members/:memberId` | Change member role (enforces owner hierarchy & last-owner check) | `member:update_role` |
+| `DELETE` | `/api/v1/organizations/:organizationId/members/:memberId` | Remove member from organization | `member:remove` |
+| `POST` | `/api/v1/organizations/:organizationId/invitations` | Create and email invitation | `invitation:create` |
+| `GET` | `/api/v1/organizations/:organizationId/invitations` | List organization invitations | `invitation:read` |
+| `DELETE` | `/api/v1/organizations/:organizationId/invitations/:invitationId` | Revoke pending invitation | `invitation:revoke` |
+| `POST` | `/api/v1/invitations/accept` | Accept invitation using one-time token (email-bound) | Authenticated User |
+| `POST` | `/api/v1/invitations/reject` | Decline invitation using one-time token (email-bound) | Authenticated User |
+| `GET` | `/api/v1/organizations/:organizationId/audit-logs` | Paginated organization security audit logs | `audit:read` |
+
+### 2.3 API Keys Management (`/api/v1/organizations/:organizationId/api-keys`)
+
+| Method | Endpoint | Description | Permission |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/organizations/:organizationId/api-keys` | List API keys (hashes hidden, prefixes shown) | `api_key:read` |
+| `POST` | `/api/v1/organizations/:organizationId/api-keys` | Generate scoped API key (raw key returned once) | `api_key:create` |
+| `POST` | `/api/v1/organizations/:organizationId/api-keys/:keyId/rotate` | Atomically rotate API key and revoke previous version | `api_key:rotate` |
+| `DELETE` | `/api/v1/organizations/:organizationId/api-keys/:keyId` | Immediately revoke API key | `api_key:revoke` |
 
 ### 2.4 Synthetic Monitors (`/api/v1/monitors`)
 

@@ -4,7 +4,11 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
-import { PrismaClient } from '@watchtower/database';
+import {
+  PrismaClient,
+  TenantPrismaClient,
+  createTenantPrismaClient,
+} from '@watchtower/database';
 
 @Injectable()
 export class PrismaService
@@ -12,6 +16,10 @@ export class PrismaService
   implements OnModuleInit, OnModuleDestroy
 {
   private readonly logger = new Logger(PrismaService.name);
+
+  forTenant(organizationId: string): TenantPrismaClient {
+    return createTenantPrismaClient(organizationId, this);
+  }
 
   async onModuleInit() {
     try {

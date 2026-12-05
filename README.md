@@ -1,6 +1,6 @@
 # WATCHTOWER — Commercial Monitoring SaaS Platform
 
-> **Status: Phase 1 Completed — Ready for Stakeholder Sign-Off**
+> **Status: Phase 2 Completed — Ready for Stakeholder Sign-Off**
 
 WATCHTOWER is a commercial-grade, multi-tenant monitoring Software-as-a-Service (SaaS) platform engineered to provide 360-degree observability across websites, APIs, bare-metal servers, cloud VMs, background cron jobs, network hardware, security events, and industrial IoT equipment.
 
@@ -26,6 +26,17 @@ WATCHTOWER is a commercial-grade, multi-tenant monitoring Software-as-a-Service 
 13. [PROJECT_STRUCTURE.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/PROJECT_STRUCTURE.md) — Monorepo directory map and package dependency graph.
 14. [ENVIRONMENT_VARIABLES.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/ENVIRONMENT_VARIABLES.md) — Environment variables dictionary and security guidelines.
 15. [PHASE_1_REPORT.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/PHASE_1_REPORT.md) — Formal Phase 1 technical completion report and acceptance verification.
+
+### Authentication, Multi-Tenancy & RBAC Documentation (Phase 2)
+16. [AUTHENTICATION.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/AUTHENTICATION.md) — Argon2id hashing, JWT + rotating refresh tokens, reuse detection, email verification, password recovery.
+17. [SAAS_MULTI_TENANCY.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/SAAS_MULTI_TENANCY.md) — Multi-tenant isolation (`TenantGuard`, `createTenantPrismaClient`, PostgreSQL RLS analysis).
+18. [RBAC.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/RBAC.md) — Role-based permission matrix (`OWNER`, `ADMIN`, `MEMBER`, `VIEWER`, `BILLING`).
+19. [INVITATIONS.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/INVITATIONS.md) — Team invitation lifecycle and security guarantees.
+20. [API_KEY_MANAGEMENT.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/API_KEY_MANAGEMENT.md) — Scoped API key generation, SHA-256 hashing, rotation, and revocation.
+21. [EMAIL_CONFIGURATION.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/EMAIL_CONFIGURATION.md) — SMTP email abstraction and Mailpit local setup.
+22. [SECURITY_IMPLEMENTATION.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/SECURITY_IMPLEMENTATION.md) — Phase 2 implemented controls and documented limitations.
+23. [PHASE_2_REPORT.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/PHASE_2_REPORT.md) — Formal Phase 2 completion report.
+24. [CHANGELOG.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/CHANGELOG.md) — Release history.
 
 ---
 

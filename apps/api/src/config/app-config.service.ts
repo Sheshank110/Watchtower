@@ -17,6 +17,10 @@ export class AppConfigService {
     return this.config.NODE_ENV === 'production';
   }
 
+  get appUrl(): string {
+    return this.config.APP_URL;
+  }
+
   get port(): number {
     return this.config.PORT;
   }
@@ -45,7 +49,59 @@ export class AppConfigService {
     return this.config.JWT_EXPIRES_IN;
   }
 
+  get accessTokenTtlSeconds(): number {
+    return this.config.ACCESS_TOKEN_TTL_SECONDS;
+  }
+
+  get refreshTokenTtlDays(): number {
+    return this.config.REFRESH_TOKEN_TTL_DAYS;
+  }
+
+  get cookieSecure(): boolean {
+    return this.config.COOKIE_SECURE || this.isProduction;
+  }
+
   get encryptionKey(): string {
     return this.config.ENCRYPTION_KEY;
+  }
+
+  get rateLimitTtl(): number {
+    return this.config.RATE_LIMIT_TTL;
+  }
+
+  get rateLimitMax(): number {
+    return this.config.RATE_LIMIT_MAX;
+  }
+
+  get authRateLimitMax(): number {
+    return this.config.AUTH_RATE_LIMIT_MAX;
+  }
+
+  get emailProvider(): 'smtp' | 'console' {
+    return this.config.EMAIL_PROVIDER;
+  }
+
+  get smtpHost(): string {
+    return this.config.SMTP_HOST;
+  }
+
+  get smtpPort(): number {
+    return this.config.SMTP_PORT;
+  }
+
+  get smtpSecure(): boolean {
+    return this.config.SMTP_SECURE;
+  }
+
+  get smtpUser(): string {
+    return this.config.SMTP_USER;
+  }
+
+  get smtpPass(): string {
+    return this.config.SMTP_PASS;
+  }
+
+  get smtpFrom(): string {
+    return this.config.SMTP_FROM;
   }
 }

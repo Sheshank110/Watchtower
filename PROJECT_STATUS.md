@@ -3,10 +3,10 @@
 ## 1. Project Health & Current Phase
 
 - **Project Name**: WATCHTOWER
-- **Architecture Role**: Lead Software Architect & Senior Full-Stack TypeScript Engineer
-- **Current Active Phase**: **PHASE 1 — Project Foundation**
-- **Phase 1 Status**: **COMPLETED (Pending Stakeholder Sign-Off)**
-- **Next Phase**: **Phase 2 — Authentication, Multi-Tenancy & Access Control** (BLOCKED until explicit approval)
+- **Architecture Role**: Principal Backend Engineer, Senior NestJS Developer, Database Architect, SaaS Security Engineer & Full-Stack TypeScript Developer
+- **Current Active Phase**: **PHASE 2 — Authentication, Authorization & Multi-Tenant SaaS Infrastructure**
+- **Phase 2 Status**: **COMPLETED (Pending Stakeholder Sign-Off)**
+- **Next Phase**: **Phase 3 — Synthetic Monitoring & Worker Engine** (BLOCKED until explicit approval)
 
 ---
 
@@ -16,8 +16,8 @@
 | :---: | :--- | :---: | :---: | :--- |
 | **0** | **Architecture, Requirements & Technical Planning** | **COMPLETED** | **Day 0** | **All 11 architecture blueprints authored & consistent** |
 | **1** | **Foundation & Monorepo Tooling** | **COMPLETED** | **Sprint 1** | **Monorepo builds, Prisma generates, live apps verified** |
-| 2 | Authentication, Multi-Tenancy & Access Control | PENDING APPROVAL | Sprint 2 | Multi-tenant auth, Argon2id, RBAC, API keys verified |
-| 3 | Synthetic Monitoring & Worker Engine | PLANNED | Sprint 3 | BullMQ probe workers, SSRF protection verified |
+| **2** | **Authentication, Multi-Tenancy & Access Control** | **COMPLETED** | **Sprint 2** | **Auth, Argon2id, sessions, RBAC, invitations, API keys & UI verified** |
+| 3 | Synthetic Monitoring & Worker Engine | PENDING APPROVAL | Sprint 3 | BullMQ probe workers, SSRF protection verified |
 | 4 | Cross-Platform Local Monitoring Agent | PLANNED | Sprint 4 | Agent daemon, <1% CPU / <35MB RAM, offline WAL |
 | 5 | Advanced Monitoring (Heartbeats, SNMP, Security, IoT) | PLANNED | Sprint 5 | Cron snitches, SNMP bridge, auth log ingestion |
 | 6 | Frontend Dashboard & Real-Time Visualization | PLANNED | Sprint 6 | Next.js 15, shadcn/ui, Recharts, live WebSockets |
@@ -27,40 +27,31 @@
 
 ---
 
-## 3. Phase 1 Deliverables Audit
+## 3. Phase 2 Acceptance Checklist
 
-| Deliverable | Location | Description | Status |
-| :--- | :--- | :--- | :---: |
-| **Monorepo Workspace** | `pnpm-workspace.yaml`, `turbo.json` | Configured pnpm workspaces with Turborepo task pipelines | Complete |
-| **Shared Types Package** | `packages/shared` | Domain enums, API contracts (`ApiResponse`, `ApiErrorResponse`), constants | Complete |
-| **Validation Package** | `packages/validators` | Zod schemas for env vars, pagination, auth, monitors, telemetry | Complete |
-| **Database Package** | `packages/database` | Prisma schema (9 domains), tenant client extension, seed script | Complete |
-| **NestJS Backend Core** | `apps/api` | Modular API, Swagger docs (`/api/docs`), `/health/liveness`, `/health/readiness`, WebSockets | Complete |
-| **Next.js Frontend Core** | `apps/web` | Next.js 15 App Router, Tailwind CSS, shadcn/ui, dark/light theme, Control Center UI | Complete |
-| **Container & Dev Stacks** | `infrastructure/` | Multi-stage Dockerfiles (`web`, `api`), `docker-compose.yml`, `docker-compose.dev.yml` | Complete |
-| **Verification Suites** | `scripts/` | Automated scripts verifying PostgreSQL, Redis, and live server endpoints | Complete |
-| **Documentation Suite** | `docs/` | Setup guide, structure map, env vars dictionary, and Phase 1 report | Complete |
-
----
-
-## 4. Phase 1 Acceptance Checklist (Section 12 Verified)
-
-- [x] **1. Monorepo installs successfully**: `pnpm install` links all 7 workspace packages cleanly.
-- [x] **2. Frontend starts and renders**: Verified live on port 3000 with Watchtower Control Center.
-- [x] **3. Backend starts successfully**: Verified live on port 4000 with NestJS modular bootstrap.
-- [x] **4. Health endpoints return successful responses**: `/api/v1/health/liveness` and `/readiness` verified via Supertest and HTTP client.
-- [x] **5. PostgreSQL starts and accepts connections**: Verified via TCP socket connections on port 5432.
-- [x] **6. Redis starts and accepts connections**: Verified via PING, key-value expiration, and queue operations.
-- [x] **7. Prisma can connect to the database**: Verified query execution and data retrieval.
-- [x] **8. Database migrations work**: Prisma schema push synchronized 9 domain models to PostgreSQL.
-- [x] **9. Linting passes**: `pnpm lint` passed with 0 errors across all 6 packages.
-- [x] **10. Type checking passes**: `pnpm typecheck` passed with 0 errors in strict mode.
-- [x] **11. Tests pass**: All unit and integration test suites passed with 100% success.
-- [x] **12. Production builds complete successfully**: `turbo run build` built all applications and packages.
-- [x] **13. Documentation accurately describes setup**: Authored `DEVELOPMENT_SETUP.md`, `PROJECT_STRUCTURE.md`, `ENVIRONMENT_VARIABLES.md`, and `PHASE_1_REPORT.md`.
+- [x] **1. User registration works** (`POST /api/v1/auth/register` + `/register` page)
+- [x] **2. Duplicate account registration prevented** (`409 RESOURCE_EXISTS`)
+- [x] **3. Email verification works** (Hashed one-time token + `/verify-email`)
+- [x] **4. Users can log in and log out** (`/login` + `/api/v1/auth/login` & `/logout`)
+- [x] **5. Secure session management works** (15m JWT, rotating refresh tokens, reuse detection, revocation)
+- [x] **6. Password recovery works** (`/forgot-password`, `/reset-password`, revokes all sessions)
+- [x] **7. Users can create organizations** (Transactional org + `OWNER` creation)
+- [x] **8. Organization owners assigned correctly** (Enforced on creation + last-owner safeguard)
+- [x] **9. Organization switching works** (Sidebar workspace switcher + `/settings/organizations`)
+- [x] **10. Team invitations work** (Hashed tokens, email-bound accept/reject/revoke, `/settings/team`)
+- [x] **11. RBAC works at the backend** (`PermissionsGuard` + `@RequirePermissions` across all roles)
+- [x] **12. Unauthorized access is rejected** (`401`/`403` verified across unit & E2E tests)
+- [x] **13. Cross-tenant data access is prevented** (`TenantGuard` + `PrismaService.forTenant` verified)
+- [x] **14. API key generation and revocation work** (`wt_live_...`, scope enforcement, rotate, revoke)
+- [x] **15. Sensitive tokens never stored in plaintext** (Argon2id passwords; SHA-256 tokens/keys)
+- [x] **16. Audit events are recorded** (`AuditLog` persistence + `/audit-logs` viewer)
+- [x] **17. Frontend authentication pages work with real APIs** (Verified in Playwright Chromium E2E)
+- [x] **18. Database migrations complete successfully** (`20261205114044_init_phase2_auth_multitenancy`)
+- [x] **19. Relevant automated tests pass** (Unit, PostgreSQL Supertest E2E, Playwright E2E)
+- [x] **20. Existing Phase 1 functionality remains operational** (`smoke.spec.ts` + `app.e2e-spec.ts` pass)
 
 ---
 
-## 5. Phase Boundary & Stop Notice
+## 4. Phase Boundary & Stop Notice
 
-**EXECUTION HALTED**: In accordance with the execution rules, all feature development for Phase 2 is halted until explicit stakeholder approval.
+**EXECUTION HALTED**: In accordance with Phase 2 rules, all feature development for Phase 3 (monitoring engine, workers, agents, billing) is halted until explicit stakeholder approval.

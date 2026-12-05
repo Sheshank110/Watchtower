@@ -7,7 +7,7 @@ test.describe('Watchtower Frontend Foundation Smoke Tests', () => {
     await page.goto('/');
 
     // Verify brand heading
-    await expect(page.locator('text=WATCHTOWER')).toBeVisible();
+    await expect(page.locator('text=WATCHTOWER').first()).toBeVisible();
 
     // Verify Phase 1 badge
     await expect(page.locator('text=Phase 1 Foundation Active')).toBeVisible();

@@ -1,0 +1,7 @@
+import { SetMetadata } from '@nestjs/common';
+import { PermissionCode } from '@watchtower/shared';
+
+export const REQUIRED_PERMISSIONS_KEY = 'requiredPermissions';
+
+export const RequirePermissions = (...permissions: PermissionCode[]) =>
+  SetMetadata(REQUIRED_PERMISSIONS_KEY, permissions);
