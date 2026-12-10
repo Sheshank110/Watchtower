@@ -26,7 +26,10 @@ export function LayoutShell({ children }: { children: React.ReactNode }) {
 
   const isAuthFlowRoute = AUTH_FLOW_ROUTES.has(pathname);
   const isProtectedRoute =
-    pathname.startsWith('/dashboard') || pathname.startsWith('/settings');
+    pathname.startsWith('/dashboard') ||
+    pathname.startsWith('/settings') ||
+    pathname.startsWith('/monitors') ||
+    pathname.startsWith('/incidents');
 
   React.useEffect(() => {
     if (!isLoading && isProtectedRoute && !isAuthenticated) {

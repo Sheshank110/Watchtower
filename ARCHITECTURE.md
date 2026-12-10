@@ -354,3 +354,11 @@ To achieve live dashboard responsiveness without polling the database repeatedly
 3. When the `MetricIngestionProcessor` in `apps/worker` commits a metric batch to the database, it publishes the compressed summary to Redis Pub/Sub: `channel:telemetry:${orgId}:${agentId}`.
 4. The NestJS WebSocket Gateway receives the message from Redis and immediately broadcasts it to all connected sockets in that specific room.
 5. Latency from agent collection to chart update on the client is under 500 milliseconds end-to-end.
+
+---
+
+## 7. Phase 3 Implementation Notes (`packages/monitoring` & `apps/worker`)
+
+- Pure-Node SSRF target validation (`validateMonitorTarget`, `createPinnedLookup`) and synthetic probe engines (`http.checker.ts`, `ssl.checker.ts`, `dns.checker.ts`, `tcp.checker.ts`) live in `@watchtower/monitoring` (`packages/monitoring`) to keep browser bundles (`apps/web`) strictly free of Node networking modules while sharing validation and execution logic cleanly between `apps/api` and `apps/worker`.
+- `apps/worker` operates as a standalone BullMQ v5 process synchronized via deterministic `monitor:<id>` job schedulers and startup/periodic PostgreSQL reconciliation.
+

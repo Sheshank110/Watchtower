@@ -28,21 +28,27 @@ async function main() {
 
   const dbUrl = `postgresql://${user}:${password}@localhost:${port}/${database}?schema=public`;
 
+  const migrationName = process.argv[2] || 'phase3_core_monitoring';
+  const createOnly = process.argv.includes('--create-only');
+
   try {
-    console.log('Running Prisma migrate dev...');
+    console.log(`Running Prisma migrate dev (${migrationName})...`);
+    const flag = createOnly ? '--create-only' : '--skip-seed';
     execSync(
-      'pnpm --filter @watchtower/database exec prisma migrate dev --name init_phase2_auth_multitenancy --skip-seed',
+      `pnpm --filter @watchtower/database exec prisma migrate dev --name ${migrationName} ${flag}`,
       {
         stdio: 'inherit',
         env: { ...process.env, DATABASE_URL: dbUrl },
       },
     );
 
-    console.log('Running database seed...');
-    execSync('pnpm --filter @watchtower/database db:seed', {
-      stdio: 'inherit',
-      env: { ...process.env, DATABASE_URL: dbUrl },
-    });
+    if (!createOnly) {
+      console.log('Running database seed...');
+      execSync('pnpm --filter @watchtower/database db:seed', {
+        stdio: 'inherit',
+        env: { ...process.env, DATABASE_URL: dbUrl },
+      });
+    }
 
     console.log('Migration and seed completed successfully!');
   } finally {

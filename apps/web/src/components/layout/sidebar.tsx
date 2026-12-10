@@ -42,7 +42,6 @@ const monitoringItems: NavItem[] = [
     title: 'Synthetic Monitors',
     href: '/monitors',
     icon: Globe,
-    badge: 'Phase 3',
   },
   {
     title: 'Server Agents',
@@ -60,7 +59,6 @@ const monitoringItems: NavItem[] = [
     title: 'Incidents',
     href: '/incidents',
     icon: AlertTriangle,
-    badge: 'Phase 3',
   },
   {
     title: 'Alert Policies',

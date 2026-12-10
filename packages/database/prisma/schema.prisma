@@ -56,6 +56,7 @@ model Organization {
   auditLogs            AuditLog[]
   monitors             Monitor[]
   monitorGroups        MonitorGroup[]
+  verifiedDomains      VerifiedDomain[]
   agents               Agent[]
   heartbeats           HeartbeatCheck[]
   networkDevices       NetworkDevice[]
@@ -95,6 +96,7 @@ model User {
   auditLogs               AuditLog[]
   createdApiKeys          ApiKey[]                 @relation("CreatedApiKeys")
   revokedApiKeys          ApiKey[]                 @relation("RevokedApiKeys")
+  createdMonitors         Monitor[]                @relation("MonitorCreatedBy")
 
   @@index([email])
   @@map("users")
@@ -273,6 +275,7 @@ model AuditLog {
 enum MonitorType {
   HTTP
   HTTPS
+  API
   SSL_CERTIFICATE
   DNS
   TCP_PORT
@@ -280,12 +283,34 @@ enum MonitorType {
 }
 
 enum MonitorStatus {
+  UNKNOWN
   UP
   DOWN
   DEGRADED
   FLAPPING
   PAUSED
+  MAINTENANCE
   PENDING
+}
+
+enum CheckOutcome {
+  SUCCESS
+  FAILURE
+  TIMEOUT
+  ERROR
+}
+
+enum DnsRecordType {
+  A
+  AAAA
+  CNAME
+  MX
+  TXT
+}
+
+enum DomainVerificationStatus {
+  PENDING
+  VERIFIED
 }
 
 enum HttpMethod {
@@ -295,6 +320,25 @@ enum HttpMethod {
   PATCH
   DELETE
   HEAD
+}
+
+model VerifiedDomain {
+  id                String                   @id @default(uuid()) @db.Uuid
+  organizationId    String                   @map("organization_id") @db.Uuid
+  domain            String                   @db.VarChar(255)
+  txtRecordName     String                   @map("txt_record_name") @db.VarChar(255)
+  verificationToken String                   @map("verification_token") @db.VarChar(128)
+  status            DomainVerificationStatus @default(PENDING)
+  verifiedAt        DateTime?                @map("verified_at")
+  createdByUserId   String?                  @map("created_by_user_id") @db.Uuid
+  createdAt         DateTime                 @default(now()) @map("created_at")
+  updatedAt         DateTime                 @updatedAt @map("updated_at")
+
+  organization      Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, domain])
+  @@index([organizationId, status])
+  @@map("verified_domains")
 }
 
 model MonitorGroup {
@@ -312,41 +356,57 @@ model MonitorGroup {
 }
 
 model Monitor {
-  id                  String               @id @default(uuid()) @db.Uuid
-  organizationId      String               @map("organization_id") @db.Uuid
-  groupId             String?              @map("group_id") @db.Uuid
-  name                String               @db.VarChar(150)
-  type                MonitorType
-  status              MonitorStatus        @default(PENDING)
-  target              String               @db.Text
-  port                Int?
-  intervalSeconds     Int                  @default(60) @map("interval_seconds")
-  timeoutSeconds      Int                  @default(10) @map("timeout_seconds")
-  httpMethod          HttpMethod           @default(GET) @map("http_method")
-  requestHeaders      Json?                @map("request_headers") @db.JsonB
-  requestBody         String?              @map("request_body") @db.Text
-  assertions          Json?                @db.JsonB
-  activeAlertPolicyId String?              @map("active_alert_policy_id") @db.Uuid
-  isPaused            Boolean              @default(false) @map("is_paused")
-  lastCheckedAt       DateTime?            @map("last_checked_at")
-  lastStatusChange    DateTime?            @map("last_status_change")
-  uptime24h           Float                @default(100.0) @map("uptime_24h")
-  uptime7d            Float                @default(100.0) @map("uptime_7d")
-  uptime30d           Float                @default(100.0) @map("uptime_30d")
-  avgLatency24h       Float                @default(0.0) @map("avg_latency_24h")
-  createdAt           DateTime             @default(now()) @map("created_at")
-  updatedAt           DateTime             @updatedAt @map("updated_at")
-  deletedAt           DateTime?            @map("deleted_at")
+  id                        String               @id @default(uuid()) @db.Uuid
+  organizationId            String               @map("organization_id") @db.Uuid
+  groupId                   String?              @map("group_id") @db.Uuid
+  createdByUserId           String?              @map("created_by_user_id") @db.Uuid
+  name                      String               @db.VarChar(150)
+  type                      MonitorType
+  status                    MonitorStatus        @default(PENDING)
+  target                    String               @db.Text
+  port                      Int?
+  intervalSeconds           Int                  @default(60) @map("interval_seconds")
+  timeoutSeconds            Int                  @default(10) @map("timeout_seconds")
+  timeoutMs                 Int                  @default(10000) @map("timeout_ms")
+  enabled                   Boolean              @default(true)
+  httpMethod                HttpMethod           @default(GET) @map("http_method")
+  requestHeaders            Json?                @map("request_headers") @db.JsonB
+  requestBody               String?              @map("request_body") @db.Text
+  assertions                Json?                @db.JsonB
+  expectedStatusCodes       Int[]                @default([200]) @map("expected_status_codes")
+  followRedirects           Boolean              @default(false) @map("follow_redirects")
+  dnsRecordType             DnsRecordType?       @map("dns_record_type")
+  expectedDnsValues         String[]             @default([]) @map("expected_dns_values")
+  sslExpiryWarningDays      Int                  @default(14) @map("ssl_expiry_warning_days")
+  failureThreshold          Int                  @default(3) @map("failure_threshold")
+  recoveryThreshold         Int                  @default(2) @map("recovery_threshold")
+  consecutiveFailures       Int                  @default(0) @map("consecutive_failures")
+  consecutiveSuccesses      Int                  @default(0) @map("consecutive_successes")
+  authorizedTargetConfirmed Boolean              @default(false) @map("authorized_target_confirmed")
+  activeAlertPolicyId       String?              @map("active_alert_policy_id") @db.Uuid
+  isPaused                  Boolean              @default(false) @map("is_paused")
+  lastCheckedAt             DateTime?            @map("last_checked_at")
+  lastStatusChange          DateTime?            @map("last_status_change")
+  nextRunAt                 DateTime?            @map("next_run_at")
+  uptime24h                 Float                @default(100.0) @map("uptime_24h")
+  uptime7d                  Float                @default(100.0) @map("uptime_7d")
+  uptime30d                 Float                @default(100.0) @map("uptime_30d")
+  avgLatency24h             Float                @default(0.0) @map("avg_latency_24h")
+  createdAt                 DateTime             @default(now()) @map("created_at")
+  updatedAt                 DateTime             @updatedAt @map("updated_at")
+  deletedAt                 DateTime?            @map("deleted_at")
 
-  organization        Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  group               MonitorGroup?        @relation(fields: [groupId], references: [id], onDelete: SetNull)
-  alertPolicy         AlertPolicy?         @relation(fields: [activeAlertPolicyId], references: [id], onDelete: SetNull)
-  checkResults        MonitorCheckResult[]
-  sslCertificate      SslCertificate?
-  incidents           Incident[]
+  organization              Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  group                     MonitorGroup?        @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  createdByUser             User?                @relation("MonitorCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  alertPolicy               AlertPolicy?         @relation(fields: [activeAlertPolicyId], references: [id], onDelete: SetNull)
+  checkResults              MonitorCheckResult[]
+  sslCertificate            SslCertificate?
+  incidents                 Incident[]
 
   @@index([organizationId, status])
   @@index([organizationId, type])
+  @@index([enabled, deletedAt])
   @@map("monitors")
 }
 
@@ -359,6 +419,7 @@ model SslCertificate {
   validTo           DateTime @map("valid_to")
   daysRemaining     Int      @map("days_remaining")
   isExpired         Boolean  @default(false) @map("is_expired")
+  hostnameValid     Boolean  @default(true) @map("hostname_valid")
   serialNumber      String?  @map("serial_number") @db.VarChar(128)
   fingerprintSha256 String?  @map("fingerprint_sha256") @db.VarChar(64)
   lastCheckedAt     DateTime @default(now()) @map("last_checked_at")
@@ -370,23 +431,28 @@ model SslCertificate {
 }
 
 model MonitorCheckResult {
-  id             String   @id @default(uuid()) @db.Uuid
-  organizationId String   @map("organization_id") @db.Uuid
-  monitorId      String   @map("monitor_id") @db.Uuid
-  isUp           Boolean  @map("is_up")
-  statusCode     Int?     @map("status_code")
-  responseTimeMs Int      @map("response_time_ms")
-  errorMessage   String?  @map("error_message") @db.Text
-  dnsLookupMs    Int?     @map("dns_lookup_ms")
-  tcpConnectMs   Int?     @map("tcp_connect_ms")
-  tlsHandshakeMs Int?     @map("tls_handshake_ms")
-  probeRegion    String   @default("us-east") @map("probe_region") @db.VarChar(32)
-  createdAt      DateTime @default(now()) @map("created_at")
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  monitorId      String       @map("monitor_id") @db.Uuid
+  outcome        CheckOutcome @default(SUCCESS)
+  isUp           Boolean      @map("is_up")
+  statusCode     Int?         @map("status_code")
+  responseTimeMs Int          @map("response_time_ms")
+  errorCode      String?      @map("error_code") @db.VarChar(100)
+  errorMessage   String?      @map("error_message") @db.Text
+  dnsLookupMs    Int?         @map("dns_lookup_ms")
+  tcpConnectMs   Int?         @map("tcp_connect_ms")
+  tlsHandshakeMs Int?         @map("tls_handshake_ms")
+  metadata       Json?        @db.JsonB
+  probeRegion    String       @default("us-east") @map("probe_region") @db.VarChar(32)
+  checkedAt      DateTime     @default(now()) @map("checked_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
 
-  monitor        Monitor  @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+  monitor        Monitor      @relation(fields: [monitorId], references: [id], onDelete: Cascade)
 
+  @@index([monitorId, checkedAt(sort: Desc)])
   @@index([monitorId, createdAt(sort: Desc)])
-  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([organizationId, checkedAt(sort: Desc)])
   @@map("monitor_check_results")
 }
 
@@ -628,6 +694,7 @@ model SecurityEvent {
 // ==========================================
 
 enum IncidentStatus {
+  OPEN
   TRIGGERED
   ACKNOWLEDGED
   RESOLVED
@@ -720,10 +787,13 @@ model Incident {
   monitorId        String?          @map("monitor_id") @db.Uuid
   agentId          String?          @map("agent_id") @db.Uuid
   heartbeatId      String?          @map("heartbeat_id") @db.Uuid
+  triggerCheckId   String?          @map("trigger_check_id") @db.Uuid
   title            String           @db.VarChar(255)
   severity         IncidentSeverity @default(ERROR)
-  status           IncidentStatus   @default(TRIGGERED)
+  status           IncidentStatus   @default(OPEN)
   rootCauseSummary String?          @map("root_cause_summary") @db.Text
+  startedAt        DateTime         @default(now()) @map("started_at")
+  lastObservedAt   DateTime         @default(now()) @map("last_observed_at")
   acknowledgedAt   DateTime?        @map("acknowledged_at")
   acknowledgedById String?          @map("acknowledged_by_id") @db.Uuid
   resolvedAt       DateTime?        @map("resolved_at")
@@ -738,6 +808,7 @@ model Incident {
   events           IncidentEvent[]
 
   @@index([organizationId, status])
+  @@index([monitorId, status])
   @@index([monitorId, createdAt(sort: Desc)])
   @@index([agentId, createdAt(sort: Desc)])
   @@map("incidents")

@@ -108,17 +108,25 @@ Requests must provide one of the following authentication mechanisms:
 
 ### 2.4 Synthetic Monitors (`/api/v1/monitors`)
 
-| Method | Endpoint | Description | Minimum Role |
+| Method | Endpoint | Description | Permission / Role |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/monitors` | List monitors with filter by status, type, and group | Viewer |
-| `POST` | `/api/v1/monitors` | Create synthetic monitor (HTTP, SSL, DNS, TCP, Ping) | Member |
-| `GET` | `/api/v1/monitors/:id` | Get monitor configuration, recent status, and uptime % | Viewer |
-| `PATCH` | `/api/v1/monitors/:id` | Update target URL, interval, headers, or assertions | Member |
-| `DELETE` | `/api/v1/monitors/:id` | Soft-delete monitor | Member |
-| `POST` | `/api/v1/monitors/:id/pause` | Temporarily pause synthetic check execution | Member |
-| `POST` | `/api/v1/monitors/:id/resume` | Resume scheduled synthetic checks | Member |
-| `GET` | `/api/v1/monitors/:id/results` | Paginated check results with latency breakdown | Viewer |
-| `GET` | `/api/v1/monitors/:id/stats` | Aggregated uptime and response time graphs (24h/7d/30d) | Viewer |
+| `GET` | `/api/v1/organizations/:organizationId/monitors` | List monitors with status, type, and search filters | `monitor:read` |
+| `POST` | `/api/v1/organizations/:organizationId/monitors` | Create synthetic monitor (`HTTP`, `HTTPS`, `API`, `SSL_CERTIFICATE`, `DNS`, `TCP_PORT`) | `monitor:write` |
+| `POST` | `/api/v1/organizations/:organizationId/monitors/test` | Synchronously execute a validated one-off probe | `monitor:write` |
+| `GET` | `/api/v1/organizations/:organizationId/monitors/:monitorId` | Get monitor config, SSL metadata, and active incident | `monitor:read` |
+| `PATCH` | `/api/v1/organizations/:organizationId/monitors/:monitorId` | Update monitor target, interval, thresholds, or assertions | `monitor:write` |
+| `DELETE` | `/api/v1/organizations/:organizationId/monitors/:monitorId` | Soft-delete monitor and remove BullMQ schedule | `monitor:write` |
+| `POST` | `/api/v1/organizations/:organizationId/monitors/:monitorId/pause` | Pause monitor execution and remove schedule | `monitor:write` |
+| `POST` | `/api/v1/organizations/:organizationId/monitors/:monitorId/resume` | Resume scheduled synthetic checks | `monitor:write` |
+| `GET` | `/api/v1/organizations/:organizationId/monitors/:monitorId/checks` | Paginated check results with latency breakdown | `monitor:read` |
+| `GET` | `/api/v1/organizations/:organizationId/monitors/:monitorId/stats` | Aggregated uptime %, check counts, and avg latency | `monitor:read` |
+| `GET` | `/api/v1/organizations/:organizationId/monitors/:monitorId/incidents` | Paginated incidents for a monitor | `incident:read` |
+| `POST` | `/api/v1/organizations/:organizationId/domains` | Create DNS TXT domain ownership challenge | `monitor:write` |
+| `GET` | `/api/v1/organizations/:organizationId/domains` | List verified/pending domain challenges | `monitor:read` |
+| `POST` | `/api/v1/organizations/:organizationId/domains/:domainId/verify` | Verify `_watchtower.<domain>` TXT record ownership | `monitor:write` |
+| `DELETE` | `/api/v1/organizations/:organizationId/domains/:domainId` | Remove a domain verification record | `monitor:write` |
+| `GET` | `/api/v1/organizations/:organizationId/incidents` | List organization incidents | `incident:read` |
+| `GET` | `/api/v1/organizations/:organizationId/incidents/:incidentId` | Get incident details and timeline events | `incident:read` |
 
 #### Example: Monitor Creation Payload (`POST /api/v1/monitors`)
 ```json

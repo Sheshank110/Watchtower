@@ -104,4 +104,24 @@ export class AppConfigService {
   get smtpFrom(): string {
     return this.config.SMTP_FROM;
   }
+
+  get minMonitorIntervalSeconds(): number {
+    return this.config.MIN_MONITOR_INTERVAL_SECONDS;
+  }
+
+  get maxMonitorIntervalSeconds(): number {
+    return this.config.MAX_MONITOR_INTERVAL_SECONDS;
+  }
+
+  get defaultMonitorTimeoutMs(): number {
+    return this.config.DEFAULT_MONITOR_TIMEOUT_MS;
+  }
+
+  get maxHttpResponseBytes(): number {
+    return this.config.MAX_HTTP_RESPONSE_BYTES;
+  }
+
+  get allowPrivateNetworkTargets(): boolean {
+    return this.config.ALLOW_PRIVATE_NETWORK_TARGETS;
+  }
 }

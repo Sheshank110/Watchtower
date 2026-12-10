@@ -32,6 +32,17 @@ export const envSchema = z.object({
   SMTP_USER: z.string().optional().default(''),
   SMTP_PASS: z.string().optional().default(''),
   SMTP_FROM: z.string().default('Watchtower Security <no-reply@watchtower.local>'),
+  MIN_MONITOR_INTERVAL_SECONDS: z.coerce.number().int().min(10).default(30),
+  MAX_MONITOR_INTERVAL_SECONDS: z.coerce.number().int().min(60).default(86400),
+  DEFAULT_MONITOR_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(10000),
+  MAX_HTTP_RESPONSE_BYTES: z.coerce.number().int().min(1024).default(1048576),
+  ALLOW_PRIVATE_NETWORK_TARGETS: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(100).default(10),
+  WORKER_HEALTH_HOST: z.string().default('127.0.0.1'),
+  WORKER_HEALTH_PORT: z.coerce.number().int().positive().default(4010),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

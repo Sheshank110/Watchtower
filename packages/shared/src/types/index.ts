@@ -1,5 +1,8 @@
 import {
   AgentStatus,
+  CheckOutcome,
+  DnsRecordType,
+  DomainVerificationStatus,
   IncidentSeverity,
   IncidentStatus,
   InvitationStatus,
@@ -159,6 +162,21 @@ export interface AuditLogDto {
   createdAt: string;
 }
 
+export interface SslCertificateDto {
+  id: string;
+  monitorId: string;
+  issuer: string;
+  subject: string;
+  validFrom: string;
+  validTo: string;
+  daysRemaining: number;
+  isExpired: boolean;
+  hostnameValid: boolean;
+  serialNumber: string | null;
+  fingerprintSha256: string | null;
+  lastCheckedAt: string;
+}
+
 export interface MonitorDto {
   id: string;
   organizationId: string;
@@ -166,10 +184,85 @@ export interface MonitorDto {
   type: MonitorType;
   status: MonitorStatus;
   target: string;
+  port: number | null;
   intervalSeconds: number;
+  timeoutMs: number;
+  enabled: boolean;
+  failureThreshold: number;
+  recoveryThreshold: number;
+  consecutiveFailures: number;
+  consecutiveSuccesses: number;
+  expectedStatusCodes: number[];
+  followRedirects: boolean;
+  dnsRecordType: DnsRecordType | null;
+  expectedDnsValues: string[];
+  sslExpiryWarningDays: number;
+  authorizedTargetConfirmed: boolean;
   uptime24h: number;
   avgLatency24h: number;
-  lastCheckedAt?: string;
+  lastCheckedAt: string | null;
+  lastStatusChange: string | null;
+  nextRunAt: string | null;
+  createdByUserId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  sslCertificate?: SslCertificateDto | null;
+  openIncident?: IncidentDto | null;
+}
+
+export interface MonitorCheckResultDto {
+  id: string;
+  organizationId: string;
+  monitorId: string;
+  outcome: CheckOutcome;
+  isUp: boolean;
+  statusCode: number | null;
+  responseTimeMs: number;
+  errorCode: string | null;
+  errorMessage: string | null;
+  dnsLookupMs: number | null;
+  tcpConnectMs: number | null;
+  tlsHandshakeMs: number | null;
+  metadata: Record<string, unknown> | null;
+  probeRegion: string;
+  checkedAt: string;
+}
+
+export interface MonitorSummaryStatsDto {
+  monitorId: string;
+  totalChecks: number;
+  successfulChecks: number;
+  failedChecks: number;
+  currentStatus: MonitorStatus;
+  uptimePercentage: number;
+  avgLatencyMs: number | null;
+  lastCheckedAt: string | null;
+}
+
+export interface TestMonitorCheckResultDto {
+  type: MonitorType;
+  target: string;
+  outcome: CheckOutcome;
+  isUp: boolean;
+  statusCode: number | null;
+  responseTimeMs: number;
+  errorCode: string | null;
+  errorMessage: string | null;
+  dnsLookupMs: number | null;
+  tcpConnectMs: number | null;
+  tlsHandshakeMs: number | null;
+  metadata: Record<string, unknown> | null;
+  checkedAt: string;
+}
+
+export interface VerifiedDomainDto {
+  id: string;
+  organizationId: string;
+  domain: string;
+  txtRecordName: string;
+  verificationToken: string;
+  status: DomainVerificationStatus;
+  verifiedAt: string | null;
   createdAt: string;
 }
 
@@ -189,10 +282,16 @@ export interface AgentDto {
 export interface IncidentDto {
   id: string;
   organizationId: string;
+  monitorId: string | null;
+  monitorName?: string | null;
   title: string;
+  reason: string | null;
   severity: IncidentSeverity;
   status: IncidentStatus;
+  triggerCheckId: string | null;
+  startedAt: string;
+  lastObservedAt: string;
   createdAt: string;
-  acknowledgedAt?: string;
-  resolvedAt?: string;
+  acknowledgedAt: string | null;
+  resolvedAt: string | null;
 }

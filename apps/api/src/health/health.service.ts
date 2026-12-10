@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { HealthCheckResult } from '@watchtower/shared';
 import { PrismaService } from '../database/prisma.service';
+import { MonitoringQueueService } from '../monitoring/monitoring-queue.service';
 import { RedisService } from '../redis/redis.service';
 import { AppConfigService } from '../config/app-config.service';
 
@@ -10,6 +11,7 @@ export class HealthService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly config: AppConfigService,
+    @Optional() private readonly monitoringQueue?: MonitoringQueueService,
   ) {}
 
   checkLiveness() {
@@ -22,9 +24,10 @@ export class HealthService {
   }
 
   async checkReadiness(): Promise<HealthCheckResult> {
-    const [dbHealth, redisHealth] = await Promise.all([
+    const [dbHealth, redisHealth, queueHealth] = await Promise.all([
       this.prisma.ping(),
       this.redis.ping(),
+      this.monitoringQueue ? this.monitoringQueue.getQueueHealth() : Promise.resolve(null),
     ]);
 
     let overallStatus: 'ok' | 'degraded' | 'error' = 'ok';
@@ -44,6 +47,7 @@ export class HealthService {
         database: dbHealth,
         redis: redisHealth,
       },
-    };
+      ...(queueHealth ? { queue: queueHealth } : {}),
+    } as HealthCheckResult;
   }
 }

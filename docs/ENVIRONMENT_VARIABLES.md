@@ -28,6 +28,14 @@ All environment variables in WATCHTOWER are strictly validated at application st
 | `ENCRYPTION_KEY` | String | *(64 hex chars)* | Exactly 32-byte (64-char hex) key used for AES-256-GCM encryption of sensitive secrets. |
 | `RATE_LIMIT_TTL` | Number | `60` | Time window (seconds) for rate limiting buckets. |
 | `RATE_LIMIT_MAX` | Number | `120` | Maximum requests allowed per rate limit time window. |
+| `MIN_MONITOR_INTERVAL_SECONDS` | Number | `30` | Platform minimum allowed check frequency in seconds. |
+| `MAX_MONITOR_INTERVAL_SECONDS` | Number | `86400` | Platform maximum check frequency in seconds. |
+| `DEFAULT_MONITOR_TIMEOUT_MS` | Number | `10000` | Default probe timeout in milliseconds. |
+| `MAX_HTTP_RESPONSE_BYTES` | Number | `1048576` | Response read limit per HTTP probe in bytes. |
+| `ALLOW_PRIVATE_NETWORK_TARGETS` | Boolean | `false` | SSRF kill-switch blocking internal/loopback IPs when `false`. |
+| `WORKER_CONCURRENCY` | Number | `10` | BullMQ worker job concurrency. |
+| `WORKER_HEALTH_HOST` | String | `127.0.0.1` | Worker health HTTP bind host. |
+| `WORKER_HEALTH_PORT` | Number | `4010` | Worker health HTTP bind port. |
 
 ---
 

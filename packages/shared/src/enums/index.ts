@@ -32,6 +32,7 @@ export enum SubscriptionStatus {
 export enum MonitorType {
   HTTP = 'HTTP',
   HTTPS = 'HTTPS',
+  API = 'API',
   SSL_CERTIFICATE = 'SSL_CERTIFICATE',
   DNS = 'DNS',
   TCP_PORT = 'TCP_PORT',
@@ -39,12 +40,34 @@ export enum MonitorType {
 }
 
 export enum MonitorStatus {
+  UNKNOWN = 'UNKNOWN',
   UP = 'UP',
   DOWN = 'DOWN',
   DEGRADED = 'DEGRADED',
   FLAPPING = 'FLAPPING',
   PAUSED = 'PAUSED',
+  MAINTENANCE = 'MAINTENANCE',
   PENDING = 'PENDING',
+}
+
+export enum CheckOutcome {
+  SUCCESS = 'SUCCESS',
+  FAILURE = 'FAILURE',
+  TIMEOUT = 'TIMEOUT',
+  ERROR = 'ERROR',
+}
+
+export enum DnsRecordType {
+  A = 'A',
+  AAAA = 'AAAA',
+  CNAME = 'CNAME',
+  MX = 'MX',
+  TXT = 'TXT',
+}
+
+export enum DomainVerificationStatus {
+  PENDING = 'PENDING',
+  VERIFIED = 'VERIFIED',
 }
 
 export enum HttpMethod {
@@ -72,6 +95,7 @@ export enum HeartbeatStatus {
 }
 
 export enum IncidentStatus {
+  OPEN = 'OPEN',
   TRIGGERED = 'TRIGGERED',
   ACKNOWLEDGED = 'ACKNOWLEDGED',
   RESOLVED = 'RESOLVED',

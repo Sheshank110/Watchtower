@@ -232,6 +232,9 @@ importers:
       '@watchtower/database':
         specifier: workspace:*
         version: link:../../packages/database
+      '@watchtower/monitoring':
+        specifier: workspace:*
+        version: link:../../packages/monitoring
       '@watchtower/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -394,6 +397,46 @@ importers:
         specifier: ^5.7.3
         version: 5.9.3
 
+  apps/worker:
+    dependencies:
+      '@watchtower/database':
+        specifier: workspace:*
+        version: link:../../packages/database
+      '@watchtower/monitoring':
+        specifier: workspace:*
+        version: link:../../packages/monitoring
+      '@watchtower/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@watchtower/validators':
+        specifier: workspace:*
+        version: link:../../packages/validators
+      bullmq:
+        specifier: ^5.41.6
+        version: 5.81.5(supports-color@8.1.1)
+      ioredis:
+        specifier: ^5.6.0
+        version: 5.11.1(supports-color@8.1.1)
+    devDependencies:
+      '@types/jest':
+        specifier: ^29.5.14
+        version: 29.5.14
+      '@types/node':
+        specifier: ^22.13.4
+        version: 22.20.5
+      ioredis-mock:
+        specifier: ^8.13.1
+        version: 8.13.1(@types/ioredis-mock@8.2.8(ioredis@5.11.1(supports-color@8.1.1)))(ioredis@5.11.1(supports-color@8.1.1))
+      jest:
+        specifier: ^29.7.0
+        version: 29.7.0(@types/node@22.20.5)(supports-color@8.1.1)
+      ts-jest:
+        specifier: ^29.2.6
+        version: 29.4.15(@babel/core@7.29.13(supports-color@8.1.1))(@jest/transform@29.7.0(supports-color@8.1.1))(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(jest-util@29.7.0)(jest@29.7.0(@types/node@22.20.5)(supports-color@8.1.1))(typescript@5.9.3)
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+
   packages/config: {}
 
   packages/database:
@@ -408,6 +451,31 @@ importers:
       prisma:
         specifier: ^6.4.1
         version: 6.19.3(typescript@5.9.3)
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+
+  packages/monitoring:
+    dependencies:
+      '@watchtower/database':
+        specifier: workspace:*
+        version: link:../database
+      '@watchtower/shared':
+        specifier: workspace:*
+        version: link:../shared
+    devDependencies:
+      '@types/jest':
+        specifier: ^29.5.14
+        version: 29.5.14
+      '@types/node':
+        specifier: ^22.13.4
+        version: 22.20.5
+      jest:
+        specifier: ^29.7.0
+        version: 29.7.0(@types/node@22.20.5)(supports-color@8.1.1)
+      ts-jest:
+        specifier: ^29.2.6
+        version: 29.4.15(@babel/core@7.29.13(supports-color@8.1.1))(@jest/transform@29.7.0(supports-color@8.1.1))(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(jest-util@29.7.0)(jest@29.7.0(@types/node@22.20.5)(supports-color@8.1.1))(typescript@5.9.3)
       typescript:
         specifier: ^5.7.3
         version: 5.9.3

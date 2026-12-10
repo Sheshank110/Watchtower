@@ -189,3 +189,10 @@ All security-sensitive operations generate an immutable log record stored in the
 - Modification of alert policies, escalation chains, and billing tiers.
 
 Audit log entries are append-only; application database credentials are restricted from executing `UPDATE` or `DELETE` statements on the `audit_logs` table.
+
+---
+
+## 8. Phase 3 Implementation Reference
+
+- All monitoring SSRF controls, dual-stack IPv4/IPv6 CIDR filters, pinned IP lookup enforcement, redirect hop re-validation, response byte limits, and domain ownership verification rules are implemented in `packages/monitoring/src/target-validator.ts` and documented in [docs/TARGET_VALIDATION.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/TARGET_VALIDATION.md).
+

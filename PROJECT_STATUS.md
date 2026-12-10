@@ -3,10 +3,10 @@
 ## 1. Project Health & Current Phase
 
 - **Project Name**: WATCHTOWER
-- **Architecture Role**: Principal Backend Engineer, Senior NestJS Developer, Database Architect, SaaS Security Engineer & Full-Stack TypeScript Developer
-- **Current Active Phase**: **PHASE 2 — Authentication, Authorization & Multi-Tenant SaaS Infrastructure**
-- **Phase 2 Status**: **COMPLETED (Pending Stakeholder Sign-Off)**
-- **Next Phase**: **Phase 3 — Synthetic Monitoring & Worker Engine** (BLOCKED until explicit approval)
+- **Architecture Role**: Principal Software Architect, Senior NestJS Developer, Distributed Systems Engineer & Full-Stack TypeScript Engineer
+- **Current Active Phase**: **PHASE 3 — Core Monitoring Engine Implementation**
+- **Phase 3 Status**: **COMPLETED (Pending Stakeholder Sign-Off)**
+- **Next Phase**: **Phase 4 — Cross-Platform Local Monitoring Agent** (BLOCKED until explicit approval)
 
 ---
 
@@ -17,8 +17,8 @@
 | **0** | **Architecture, Requirements & Technical Planning** | **COMPLETED** | **Day 0** | **All 11 architecture blueprints authored & consistent** |
 | **1** | **Foundation & Monorepo Tooling** | **COMPLETED** | **Sprint 1** | **Monorepo builds, Prisma generates, live apps verified** |
 | **2** | **Authentication, Multi-Tenancy & Access Control** | **COMPLETED** | **Sprint 2** | **Auth, Argon2id, sessions, RBAC, invitations, API keys & UI verified** |
-| 3 | Synthetic Monitoring & Worker Engine | PENDING APPROVAL | Sprint 3 | BullMQ probe workers, SSRF protection verified |
-| 4 | Cross-Platform Local Monitoring Agent | PLANNED | Sprint 4 | Agent daemon, <1% CPU / <35MB RAM, offline WAL |
+| **3** | **Core Monitoring Engine Implementation** | **COMPLETED** | **Sprint 3** | **HTTP/HTTPS/API/SSL/DNS/TCP probes, SSRF guards, BullMQ worker, incidents & UI verified** |
+| 4 | Cross-Platform Local Monitoring Agent | PENDING APPROVAL | Sprint 4 | Agent daemon, <1% CPU / <35MB RAM, offline WAL |
 | 5 | Advanced Monitoring (Heartbeats, SNMP, Security, IoT) | PLANNED | Sprint 5 | Cron snitches, SNMP bridge, auth log ingestion |
 | 6 | Frontend Dashboard & Real-Time Visualization | PLANNED | Sprint 6 | Next.js 15, shadcn/ui, Recharts, live WebSockets |
 | 7 | Notifications, Escalation Policies & Integrations | PLANNED | Sprint 7 | Multi-channel dispatch (Slack, Discord, Email, SMS) |
@@ -27,31 +27,36 @@
 
 ---
 
-## 3. Phase 2 Acceptance Checklist
+## 3. Phase 3 Acceptance Checklist
 
-- [x] **1. User registration works** (`POST /api/v1/auth/register` + `/register` page)
-- [x] **2. Duplicate account registration prevented** (`409 RESOURCE_EXISTS`)
-- [x] **3. Email verification works** (Hashed one-time token + `/verify-email`)
-- [x] **4. Users can log in and log out** (`/login` + `/api/v1/auth/login` & `/logout`)
-- [x] **5. Secure session management works** (15m JWT, rotating refresh tokens, reuse detection, revocation)
-- [x] **6. Password recovery works** (`/forgot-password`, `/reset-password`, revokes all sessions)
-- [x] **7. Users can create organizations** (Transactional org + `OWNER` creation)
-- [x] **8. Organization owners assigned correctly** (Enforced on creation + last-owner safeguard)
-- [x] **9. Organization switching works** (Sidebar workspace switcher + `/settings/organizations`)
-- [x] **10. Team invitations work** (Hashed tokens, email-bound accept/reject/revoke, `/settings/team`)
-- [x] **11. RBAC works at the backend** (`PermissionsGuard` + `@RequirePermissions` across all roles)
-- [x] **12. Unauthorized access is rejected** (`401`/`403` verified across unit & E2E tests)
-- [x] **13. Cross-tenant data access is prevented** (`TenantGuard` + `PrismaService.forTenant` verified)
-- [x] **14. API key generation and revocation work** (`wt_live_...`, scope enforcement, rotate, revoke)
-- [x] **15. Sensitive tokens never stored in plaintext** (Argon2id passwords; SHA-256 tokens/keys)
-- [x] **16. Audit events are recorded** (`AuditLog` persistence + `/audit-logs` viewer)
-- [x] **17. Frontend authentication pages work with real APIs** (Verified in Playwright Chromium E2E)
-- [x] **18. Database migrations complete successfully** (`20261205114044_init_phase2_auth_multitenancy`)
-- [x] **19. Relevant automated tests pass** (Unit, PostgreSQL Supertest E2E, Playwright E2E)
-- [x] **20. Existing Phase 1 functionality remains operational** (`smoke.spec.ts` + `app.e2e-spec.ts` pass)
+- [x] **1. Customers can create monitors** (`POST /api/v1/organizations/:organizationId/monitors` + `/monitors/new`)
+- [x] **2. Customer organizations remain isolated** (Enforced via `TenantGuard` + `PrismaService.forTenant` + E2E cross-tenant suite)
+- [x] **3. Website monitoring works** (`HTTP` / `HTTPS` probes verified in unit & local test server fixtures)
+- [x] **4. HTTP and HTTPS checks work** (Configurable expected status codes, timeout handling, size caps)
+- [x] **5. API endpoint checks work** (`API` GET checks verified)
+- [x] **6. SSL certificate checks work** (Chain trust, expiration, days remaining, hostname verification verified via OpenSSL/TLS fixtures)
+- [x] **7. DNS checks work** (`A`, `AAAA`, `CNAME`, `MX`, `TXT` resolution & expected record validation)
+- [x] **8. Authorized TCP checks work** (Explicit host/port TCP checks, refusal/timeout/port bounds verified)
+- [x] **9. BullMQ scheduling works** (Stable `upsertJobScheduler`/`removeJobScheduler` key deduplication & API sync)
+- [x] **10. Background workers operate independently** (`apps/worker` standalone process with startup/periodic DB reconciliation & HTTP liveness/readiness probes)
+- [x] **11. Results stored in PostgreSQL** (`MonitorCheckResult` & `SslCertificate` persisted transactionally)
+- [x] **12. Monitor health state updates correctly** (`PENDING` / `UP` / `DOWN` / `PAUSED` / `UNKNOWN` / `MAINTENANCE`)
+- [x] **13. Failure thresholds work** (Consecutive failure counter evaluated before marking `DOWN`)
+- [x] **14. Recovery thresholds work** (Consecutive successes required before transitioning back to `UP`)
+- [x] **15. Incidents are created correctly** (`OPEN` incident opened atomically with `triggerCheckId` & timeline event)
+- [x] **16. Duplicate incident creation prevented** (`FOR UPDATE` row lock + partial unique index `incidents_monitor_open_unique_idx`)
+- [x] **17. Incident resolution works** (Automatically transitions to `RESOLVED` on recovery threshold)
+- [x] **18. Customers can view check history** (`GET /monitors/:monitorId/checks` + `/monitors/:monitorId/history` page)
+- [x] **19. Monitor pause and resume work** (`POST /pause`, `POST /resume`, BullMQ sync & DB state verified)
+- [x] **20. Target validation and SSRF protections work** (Blocks loopback/private/IMDS/IPv6 ULA/embedded creds + pinned IP lookup)
+- [x] **21. RBAC and tenant isolation tests pass** (`VIEWER` blocked on mutations; cross-tenant isolated)
+- [x] **22. Existing Phase 1 & 2 functionality remains operational** (`app.e2e-spec.ts` and `phase2-auth-tenancy.e2e-spec.ts` pass)
+- [x] **23. Database migrations work** (`20261210101524_phase3_core_monitoring` & `20261210101525_phase3_tables_indexes` verified)
+- [x] **24. Automated tests pass** (Unit suites across monitoring/worker/api/web + all 3 PostgreSQL E2E suites pass)
+- [x] **25. Documentation is updated** (8 Phase 3 docs + updated architecture/database/API/security/status blueprints)
 
 ---
 
 ## 4. Phase Boundary & Stop Notice
 
-**EXECUTION HALTED**: In accordance with Phase 2 rules, all feature development for Phase 3 (monitoring engine, workers, agents, billing) is halted until explicit stakeholder approval.
+**EXECUTION HALTED**: Per Phase 3 rules, development stops here. Phase 4 (cross-platform local monitoring agents) and later phases await explicit user approval.

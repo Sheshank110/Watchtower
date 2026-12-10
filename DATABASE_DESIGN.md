@@ -915,3 +915,14 @@ CREATE POLICY tenant_isolation_policy ON monitors
   FOR ALL
   USING (organization_id = current_setting('app.current_organization_id', true)::uuid);
 ```
+
+---
+
+## 5. Phase 3 Schema Extensions (`20261210101524_phase3_core_monitoring` & `20261210101525_phase3_tables_indexes`)
+
+- **Monitor**: Added `timeoutMs`, `enabled`, `expectedStatusCodes`, `followRedirects`, `dnsRecordType`, `expectedDnsValues`, `sslExpiryWarningDays`, `failureThreshold`, `recoveryThreshold`, `consecutiveFailures`, `consecutiveSuccesses`, `authorizedTargetConfirmed`, `nextRunAt`, `createdByUserId`, plus `MonitorType.API` and `MonitorStatus.UNKNOWN` / `MAINTENANCE`.
+- **MonitorCheckResult**: Added `outcome` (`CheckOutcome`), `errorCode`, `metadata` JSONB, and `checkedAt` descending index on `(monitorId, checkedAt)` and `(organizationId, checkedAt)`.
+- **SslCertificate**: Added `hostnameValid` flag.
+- **Incident**: Added `IncidentStatus.OPEN` (default for monitor incidents), `triggerCheckId`, `startedAt`, `lastObservedAt`, and PostgreSQL partial unique index `incidents_monitor_open_unique_idx` enforcing at most one active (`OPEN`, `TRIGGERED`, `ACKNOWLEDGED`) incident per monitor.
+- **VerifiedDomain**: Added organization-scoped DNS TXT verification table (`_watchtower.<domain>`).
+

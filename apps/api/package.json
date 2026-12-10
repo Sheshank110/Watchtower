@@ -25,6 +25,7 @@
     "@nestjs/terminus": "^10.2.3",
     "@nestjs/websockets": "^10.4.15",
     "@watchtower/database": "workspace:*",
+    "@watchtower/monitoring": "workspace:*",
     "@watchtower/shared": "workspace:*",
     "@watchtower/validators": "workspace:*",
     "argon2": "^0.45.2",

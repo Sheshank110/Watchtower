@@ -40,7 +40,25 @@ watchtower/
 │       ├── package.json
 │       └── tsconfig.json
 │
+│   └── worker/                       # Standalone BullMQ Monitoring Worker Process
+│       ├── src/
+│       │   ├── queues/               # BullMQ queue config & Redis health snapshot
+│       │   ├── schedulers/           # Startup/periodic DB-to-BullMQ reconciliation
+│       │   ├── processors/           # Monitor check execution & transactional state commit
+│       │   ├── services/             # Worker HTTP liveness/readiness probe server
+│       │   └── main.ts               # Graceful lifecycle & signal handling
+│       ├── package.json
+│       └── tsconfig.json
+│
 ├── packages/
+│   ├── monitoring/                   # Node-only SSRF Validator, Probes & State Engine
+│   │   ├── src/
+│   │   │   ├── checks/               # HTTP/HTTPS/API, SSL, DNS, TCP check runners
+│   │   │   ├── target-validator.ts   # Dual-stack IP/CIDR blocklist & pinned lookup
+│   │   │   └── health-state.engine.ts# Consecutive threshold & atomic incident engine
+│   │   ├── package.json
+│   │   └── tsconfig.json
+│   │
 │   ├── shared/                       # Common Domain Types, Enums & Constants
 │   │   ├── src/
 │   │   │   ├── enums/                # UserRole, SubscriptionTier, MonitorType, IncidentStatus, etc.

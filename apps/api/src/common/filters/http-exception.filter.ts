@@ -32,7 +32,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
       } else if (typeof res === 'object' && res !== null) {
         const body = res as Record<string, unknown>;
         message = (body['message'] as string) || message;
-        code = (body['error'] as string) || this.mapStatusToErrorCode(status);
+        code =
+          (body['code'] as string) ||
+          (body['error'] as string) ||
+          this.mapStatusToErrorCode(status);
         if (Array.isArray(body['message'])) {
           details = body['message'].map((msg: string) => ({ issue: msg }));
           message = 'Validation failed';

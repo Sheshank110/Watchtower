@@ -9,8 +9,11 @@ import { PrismaModule } from './database/prisma.module';
 import { EmailModule } from './email/email.module';
 import { EventsModule } from './events/events.module';
 import { HealthModule } from './health/health.module';
+import { IncidentsModule } from './incidents/incidents.module';
 import { InvitationsModule } from './invitations/invitations.module';
 import { MembershipsModule } from './memberships/memberships.module';
+import { MonitoringModule } from './monitoring/monitoring.module';
+import { MonitorsModule } from './monitors/monitors.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { PermissionsModule } from './permissions/permissions.module';
 import { RedisModule } from './redis/redis.module';
@@ -32,6 +35,9 @@ import { UsersModule } from './users/users.module';
     MembershipsModule,
     InvitationsModule,
     ApiKeysModule,
+    MonitoringModule,
+    MonitorsModule,
+    IncidentsModule,
     EventsModule,
     HealthModule,
   ],

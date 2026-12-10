@@ -9,6 +9,7 @@
     "dev": "turbo run dev",
     "dev:web": "turbo run dev --filter=@watchtower/web",
     "dev:api": "turbo run dev --filter=@watchtower/api",
+    "dev:worker": "turbo run dev --filter=@watchtower/worker",
     "dev:services": "node scripts/start-dev-services.js",
     "build": "turbo run build",
     "lint": "turbo run lint",

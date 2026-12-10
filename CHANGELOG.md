@@ -1,5 +1,26 @@
 # WATCHTOWER — Changelog
 
+## [0.3.0] — Phase 3: Core Monitoring Engine Implementation
+
+### Added
+- **Database Schema & Migrations (`packages/database`)**:
+  - Extended `Monitor`, `MonitorCheckResult`, `SslCertificate`, `Incident`, and enums (`MonitorType.API`, `MonitorStatus.UNKNOWN`/`MAINTENANCE`, `CheckOutcome`, `DnsRecordType`, `IncidentStatus.OPEN`, `DomainVerificationStatus`).
+  - Added `VerifiedDomain` model for DNS TXT ownership verification (`_watchtower.<domain>`).
+  - Applied migrations `20261210101524_phase3_core_monitoring` and `20261210101525_phase3_tables_indexes` including atomic partial unique index `incidents_monitor_open_unique_idx`.
+- **Shared SSRF & Check Engine (`packages/monitoring`)**:
+  - Added SSRF validator (`validateMonitorTarget`, `isProhibitedIpAddress`, `createPinnedLookup`) blocking loopback, RFC 1918, link-local/IMDS, IPv6 ULA, embedded URL credentials, and DNS rebinding.
+  - Implemented `runHttpCheck`, `runSslCheck`, `runDnsCheck`, `runTcpCheck`, and transactional `recordCheckAndUpdateHealth`.
+- **Distributed Worker (`apps/worker`)**:
+  - Added BullMQ job processor, startup + periodic scheduler reconciliation (`reconcileMonitorSchedules`), graceful shutdown, structured JSON logging, and `/health/live` + `/health/ready` probe server.
+- **Backend API (`apps/api`)**:
+  - Added `MonitoringModule`, `MonitorsModule` (monitor CRUD, `/test` probe, pause/resume, `/checks`, `/stats`, `/incidents`, and domain verification routes), and `IncidentsModule`.
+  - Updated `HttpExceptionFilter` to preserve explicit application error codes alongside HTTP fallback codes.
+- **Frontend Monitoring UI (`apps/web`)**:
+  - Added `/monitors`, `/monitors/new`, `/monitors/[monitorId]`, `/monitors/[monitorId]/history`, and `/incidents` wired to live backend APIs.
+- **Documentation & Automated Testing**:
+  - Added `packages/monitoring` unit/local fixture suites, `apps/worker` scheduler tests, and `apps/api/test/phase3-monitoring.e2e-spec.ts` PostgreSQL E2E tests.
+  - Added Phase 3 documentation suite in `docs/` (`MONITORING_ARCHITECTURE.md`, `MONITOR_TYPES.md`, `SCHEDULER.md`, `WORKER_ARCHITECTURE.md`, `INCIDENT_LIFECYCLE.md`, `TARGET_VALIDATION.md`, `MONITORING_API.md`, `PHASE_3_REPORT.md`).
+
 ## [0.2.0] — Phase 2: Authentication, Authorization & Multi-Tenant SaaS Infrastructure
 
 ### Added
