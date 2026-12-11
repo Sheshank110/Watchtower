@@ -1,28 +1,37 @@
 import {
   AgentCredentialStatus,
   AgentStatus,
+  AlertEventType,
   ApplicationEnvironment,
   ApplicationHealthStatus,
+  BillingInterval,
   CheckOutcome,
   DnsRecordType,
   DomainVerificationStatus,
   EquipmentCategory,
   IncidentSeverity,
+  IncidentSource,
   IncidentStatus,
   IntegrationCategory,
   IntegrationHealthStatus,
   InvitationStatus,
+  InvoiceStatus,
   IoTProtocol,
   JobRunStatus,
   MonitorStatus,
   MonitorType,
   NetworkDeviceType,
+  NotificationChannelType,
+  PaymentProvider,
+  PaymentStatus,
+  PlatformRole,
   SecurityEventCategory,
   SecurityEventStatus,
   SecuritySeverity,
   SnmpAuthProtocol,
   SnmpPrivProtocol,
   SnmpSecurityLevel,
+  SubscriptionStatus,
   SubscriptionTier,
   UserRole,
 } from '../enums';
@@ -81,6 +90,7 @@ export interface UserDto {
   id: string;
   email: string;
   fullName: string;
+  platformRole?: PlatformRole;
   isEmailVerified: boolean;
   emailVerifiedAt?: string | null;
   mfaEnabled: boolean;
@@ -645,8 +655,18 @@ export interface IncidentDto {
   organizationId: string;
   monitorId: string | null;
   monitorName?: string | null;
+  agentId?: string | null;
+  applicationId?: string | null;
+  networkDeviceId?: string | null;
+  iotDeviceId?: string | null;
+  integrationId?: string | null;
+  source?: IncidentSource;
   title: string;
+  description?: string | null;
   reason: string | null;
+  resolutionNotes?: string | null;
+  assignedToUserId?: string | null;
+  assignedToName?: string | null;
   severity: IncidentSeverity;
   status: IncidentStatus;
   triggerCheckId: string | null;
@@ -655,4 +675,192 @@ export interface IncidentDto {
   createdAt: string;
   acknowledgedAt: string | null;
   resolvedAt: string | null;
+}
+
+export interface IncidentNoteDto {
+  id: string;
+  incidentId: string;
+  authorUserId: string | null;
+  authorName?: string | null;
+  content: string;
+  isInternal: boolean;
+  createdAt: string;
+}
+
+export interface DashboardOverviewDto {
+  organizationId: string;
+  totalMonitors: number;
+  onlineMonitors: number;
+  offlineMonitors: number;
+  pausedMonitors: number;
+  registeredAgents: number;
+  onlineAgents: number;
+  offlineAgents: number;
+  monitoredApplications: number;
+  healthyApplications: number;
+  networkDevices: number;
+  onlineNetworkDevices: number;
+  iotDevices: number;
+  openIncidents: number;
+  recentRecoveries: number;
+  unreadNotifications: number;
+  subscription: {
+    tier: SubscriptionTier;
+    planName: string;
+    status: SubscriptionStatus;
+    monitorsUsed: number;
+    monitorsLimit: number;
+    agentsUsed: number;
+    agentsLimit: number;
+    appsUsed: number;
+    appsLimit: number;
+    networkDevicesUsed: number;
+    networkDevicesLimit: number;
+  };
+}
+
+export interface NotificationChannelDto {
+  id: string;
+  organizationId: string;
+  name: string;
+  type: NotificationChannelType;
+  isEnabled: boolean;
+  secretPrefix: string | null;
+  events: string[];
+  lastTestedAt: string | null;
+  lastTestStatus: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InAppNotificationDto {
+  id: string;
+  organizationId: string;
+  userId: string | null;
+  incidentId: string | null;
+  title: string;
+  message: string;
+  severity: string;
+  category: string;
+  isRead: boolean;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface NotificationPreferenceDto {
+  id: string;
+  organizationId: string;
+  userId: string | null;
+  emailEnabled: boolean;
+  telegramEnabled: boolean;
+  webhookEnabled: boolean;
+  inAppEnabled: boolean;
+  minSeverity: string;
+  mutedEventTypes: string[];
+}
+
+export interface OrgAlertRuleDto {
+  id: string;
+  organizationId: string;
+  name: string;
+  description: string | null;
+  eventType: AlertEventType;
+  severity: IncidentSeverity;
+  enabled: boolean;
+  conditions: Record<string, unknown>;
+  channelIds: string[];
+  cooldownSeconds: number;
+  repeatIntervalSeconds: number;
+  escalationDelaySeconds: number;
+  escalationChannelIds: string[];
+  lastTriggeredAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AnalyticsSummaryDto {
+  rangeStart: string;
+  rangeEnd: string;
+  timezone: string;
+  methodologyNote: string;
+  websiteUptimePercent: number | null;
+  apiUptimePercent: number | null;
+  serverAvailabilityPercent: number | null;
+  applicationAvailabilityPercent: number | null;
+  totalChecks: number;
+  successfulChecks: number;
+  failedChecks: number;
+  incidentCount: number;
+  resolvedIncidentCount: number;
+  mttaSeconds: number | null;
+  mttrSeconds: number | null;
+  latencyTrend: Array<{ bucket: string; avgLatencyMs: number; successRatePercent: number }>;
+}
+
+export interface PlanDto {
+  id: string;
+  name: string;
+  tier: SubscriptionTier;
+  description: string | null;
+  priceMonthlyCents: number;
+  priceYearlyCents: number;
+  currency: string;
+  maxMonitors: number;
+  minCheckIntervalSec: number;
+  maxAgents: number;
+  maxApplications: number;
+  maxNetworkDevices: number;
+  maxAlertRules: number;
+  retentionDays: number;
+  allowSnmp: boolean;
+  allowSecurityEvents: boolean;
+  allowTelegram: boolean;
+  allowWebhooks: boolean;
+  allowReports: boolean;
+  isCustom: boolean;
+}
+
+export interface SubscriptionDto {
+  id: string;
+  organizationId: string;
+  plan: PlanDto;
+  status: SubscriptionStatus;
+  billingInterval: BillingInterval;
+  provider: PaymentProvider;
+  currentPeriodStart: string;
+  currentPeriodEnd: string;
+  cancelAtPeriodEnd: boolean;
+  gracePeriodEndsAt: string | null;
+  trialEndsAt: string | null;
+  canceledAt: string | null;
+}
+
+export interface InvoiceDto {
+  id: string;
+  invoiceNumber: string;
+  organizationId: string;
+  status: InvoiceStatus;
+  subtotalCents: number;
+  taxRatePercent: number;
+  taxCents: number;
+  totalCents: number;
+  currency: string;
+  periodStart: string;
+  periodEnd: string;
+  issuedAt: string;
+  paidAt: string | null;
+}
+
+export interface PaymentDto {
+  id: string;
+  organizationId: string;
+  provider: PaymentProvider;
+  providerOrderId: string | null;
+  providerPaymentId: string | null;
+  amountCents: number;
+  currency: string;
+  status: PaymentStatus;
+  failureReason: string | null;
+  paidAt: string | null;
+  createdAt: string;
 }

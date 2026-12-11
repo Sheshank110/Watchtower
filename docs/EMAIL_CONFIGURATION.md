@@ -16,6 +16,7 @@ Email delivery errors are caught, logged with warnings, and returned cleanly so 
 2. **Password Recovery**: Triggered on forgot-password requests (`/reset-password?token=...`).
 3. **Team Invitations**: Triggered when an Owner or Admin invites a colleague (`/invitations/accept?token=...`).
 4. **Security Alerts**: Triggered on password resets, password changes, and refresh token reuse detection.
+5. **Monitoring & Operational Alerts (Phase 6)**: Dispatched via `NotificationsModule` (`EMAIL` destination channels and `AlertRules`) for Monitor DOWN/Recovered, Agent Offline/Recovered, Application Failure, SSL Expiry Warnings, Critical Incidents, and Billing events.
 
 ---
 

@@ -10,6 +10,7 @@ import {
   ErrorCodes,
   OrganizationDto,
   PASSWORD_RESET_TTL_MINUTES,
+  PlatformRole,
   ROLE_PERMISSIONS,
   SubscriptionTier,
   UserDto,
@@ -688,6 +689,7 @@ export class AuthService {
     id: string;
     email: string;
     fullName: string;
+    platformRole?: string | null;
     isEmailVerified: boolean;
     emailVerifiedAt: Date | null;
     mfaEnabled: boolean;
@@ -698,6 +700,7 @@ export class AuthService {
       id: user.id,
       email: user.email,
       fullName: user.fullName,
+      platformRole: (user.platformRole as PlatformRole) ?? PlatformRole.USER,
       isEmailVerified: user.isEmailVerified,
       emailVerifiedAt: user.emailVerifiedAt?.toISOString() ?? null,
       mfaEnabled: user.mfaEnabled,

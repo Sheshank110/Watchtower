@@ -946,5 +946,15 @@ CREATE POLICY tenant_isolation_policy ON monitors
 - **IoTDevice / IoTTelemetry / Integration / IntegrationExecution**: Added `IoTDevice` (`deviceKeyPrefix`, `deviceSecretHash`, `category`, `protocol`, `mqttTopic`, `endpointUrl`, read-only enforcement), `IoTTelemetry`, external `Integration` (`credentialEnc`, `isTestFixture`, `healthStatus`), and `IntegrationExecution` sync/test history.
 - **Incident**: Extended nullable foreign keys (`applicationId`, `networkDeviceId`, `iotDeviceId`, `integrationId`, `securityDetectionId`) so all Phase 5 health transitions feed cleanly into the single unified multi-tenant incident lifecycle.
 
+---
+
+## 8. Phase 6 Schema Extensions (`20261212010000_phase6_saas_product`)
+
+- **Platform Role & Org Suspension**: Added `PlatformRole` enum (`USER`, `PLATFORM_SUPPORT`, `PLATFORM_ADMIN`, `SUPER_ADMIN`) on `User` (`platform_role`), plus `isSuspended`, `suspendedAt`, and `suspensionReason` on `Organization`.
+- **Incidents & Notes**: Added `IncidentSource`, `IncidentStatus.INVESTIGATING`, `IncidentSeverity` (`LOW`, `MEDIUM`, `HIGH`), `assignedToUserId`, `description`, `resolutionNotes`, and `IncidentNote`.
+- **Notifications & Escalation**: Extended `NotificationChannel` (`secretHash`, `secretPrefix`, `secretEnc`, `eventsJson`, `lastTestedAt`, `lastTestStatus`) and added `InAppNotification`, `NotificationPreference`, `NotificationDelivery`, `OrgAlertRule`, `AlertEscalationState`, and `MaintenanceWindow`.
+- **Analytics, Subscriptions & Billing**: Added `SubscriptionTier.BUSINESS`, expanded `Plan` pricing & resource limits, added `BillingInterval`, `PaymentProvider`, `PaymentStatus`, `InvoiceStatus`, `Report`, `BillingProfile`, `Payment`, `Invoice`, `PaymentWebhookEvent` (`@@unique([provider, externalEventId])`), and `UsageRecord` (`@@unique([organizationId, idempotencyKey])`).
+
+
 
 

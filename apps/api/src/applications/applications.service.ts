@@ -1,6 +1,7 @@
 import {
   Injectable,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
@@ -29,6 +30,7 @@ import {
   CreateApplicationJobDto,
 } from '@watchtower/validators';
 import { AuditService } from '../audit/audit.service';
+import { EntitlementsService } from '../billing/entitlements.service';
 import {
   constantTimeEquals,
   generateBase62,
@@ -123,6 +125,8 @@ export class ApplicationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditService: AuditService,
+    @Optional()
+    private readonly entitlements?: EntitlementsService,
   ) {}
 
   async createApplication(params: {
@@ -132,6 +136,7 @@ export class ApplicationsService {
     meta: AppAuditMeta;
   }): Promise<CreatedApplicationDto> {
     const { organizationId, userId, dto, meta } = params;
+    await this.entitlements?.assertQuotaAvailable(organizationId, 'application');
     const rawApiKey = `wt_app_${generateBase62(40)}`;
     const apiKeyPrefix = rawApiKey.slice(0, 16);
     const apiKeyHash = sha256Hash(rawApiKey);

@@ -18,6 +18,7 @@ export enum SubscriptionTier {
   FREE = 'FREE',
   STARTER = 'STARTER',
   PRO = 'PRO',
+  BUSINESS = 'BUSINESS',
   ENTERPRISE = 'ENTERPRISE',
 }
 
@@ -107,12 +108,16 @@ export enum IncidentStatus {
   OPEN = 'OPEN',
   TRIGGERED = 'TRIGGERED',
   ACKNOWLEDGED = 'ACKNOWLEDGED',
+  INVESTIGATING = 'INVESTIGATING',
   RESOLVED = 'RESOLVED',
 }
 
 export enum IncidentSeverity {
   INFO = 'INFO',
+  LOW = 'LOW',
+  MEDIUM = 'MEDIUM',
   WARNING = 'WARNING',
+  HIGH = 'HIGH',
   ERROR = 'ERROR',
   CRITICAL = 'CRITICAL',
 }
@@ -124,6 +129,7 @@ export enum NotificationChannelType {
   DISCORD = 'DISCORD',
   TELEGRAM = 'TELEGRAM',
   PAGERDUTY = 'PAGERDUTY',
+  IN_APP = 'IN_APP',
 }
 
 export enum ApplicationEnvironment {
@@ -233,4 +239,74 @@ export enum IntegrationHealthStatus {
   DEGRADED = 'DEGRADED',
   ERROR = 'ERROR',
   DISABLED = 'DISABLED',
+}
+
+export enum PlatformRole {
+  USER = 'USER',
+  PLATFORM_SUPPORT = 'PLATFORM_SUPPORT',
+  PLATFORM_ADMIN = 'PLATFORM_ADMIN',
+  SUPER_ADMIN = 'SUPER_ADMIN',
+}
+
+export enum IncidentSource {
+  MONITOR = 'MONITOR',
+  AGENT = 'AGENT',
+  APPLICATION = 'APPLICATION',
+  JOB = 'JOB',
+  NETWORK = 'NETWORK',
+  SECURITY = 'SECURITY',
+  IOT = 'IOT',
+  INTEGRATION = 'INTEGRATION',
+  MANUAL = 'MANUAL',
+}
+
+export enum NotificationDeliveryStatus {
+  PENDING = 'PENDING',
+  SENT = 'SENT',
+  FAILED = 'FAILED',
+  SKIPPED = 'SKIPPED',
+}
+
+export enum AlertEventType {
+  MONITOR_DOWN = 'MONITOR_DOWN',
+  API_FAILURE = 'API_FAILURE',
+  SSL_EXPIRING = 'SSL_EXPIRING',
+  AGENT_OFFLINE = 'AGENT_OFFLINE',
+  APPLICATION_FAILURE = 'APPLICATION_FAILURE',
+  NETWORK_DEVICE_DOWN = 'NETWORK_DEVICE_DOWN',
+  HIGH_RESOURCE_USAGE = 'HIGH_RESOURCE_USAGE',
+  SECURITY_ALERT = 'SECURITY_ALERT',
+  INTEGRATION_FAILURE = 'INTEGRATION_FAILURE',
+  INCIDENT_RECOVERY = 'INCIDENT_RECOVERY',
+}
+
+export enum BillingInterval {
+  MONTHLY = 'MONTHLY',
+  YEARLY = 'YEARLY',
+}
+
+export enum PaymentProvider {
+  SANDBOX = 'SANDBOX',
+  STRIPE = 'STRIPE',
+  RAZORPAY = 'RAZORPAY',
+}
+
+export enum PaymentStatus {
+  PENDING = 'PENDING',
+  SUCCEEDED = 'SUCCEEDED',
+  FAILED = 'FAILED',
+  REFUNDED = 'REFUNDED',
+}
+
+export enum InvoiceStatus {
+  DRAFT = 'DRAFT',
+  OPEN = 'OPEN',
+  PAID = 'PAID',
+  VOID = 'VOID',
+}
+
+export enum ReportFormat {
+  CSV = 'CSV',
+  PDF = 'PDF',
+  JSON = 'JSON',
 }

@@ -31,7 +31,15 @@ enum SubscriptionTier {
   FREE
   STARTER
   PRO
+  BUSINESS
   ENTERPRISE
+}
+
+enum PlatformRole {
+  USER
+  PLATFORM_SUPPORT
+  PLATFORM_ADMIN
+  SUPER_ADMIN
 }
 
 enum SubscriptionStatus {
@@ -46,6 +54,9 @@ model Organization {
   id                   String                   @id @default(uuid()) @db.Uuid
   name                 String                   @db.VarChar(100)
   slug                 String                   @unique @db.VarChar(100)
+  isSuspended          Boolean                  @default(false) @map("is_suspended")
+  suspendedAt          DateTime?                @map("suspended_at")
+  suspensionReason     String?                  @map("suspension_reason") @db.VarChar(255)
   createdAt            DateTime                 @default(now()) @map("created_at")
   updatedAt            DateTime                 @updatedAt @map("updated_at")
   deletedAt            DateTime?                @map("deleted_at")
@@ -71,10 +82,21 @@ model Organization {
   securityRules        SecurityDetectionRule[]
   securityDetections   SecurityDetection[]
   integrations         Integration[]
-  alertPolicies        AlertPolicy[]
-  notificationChannels NotificationChannel[]
-  incidents            Incident[]
-  subscription         Subscription?
+  alertPolicies           AlertPolicy[]
+  orgAlertRules           OrgAlertRule[]
+  alertEscalationStates   AlertEscalationState[]
+  notificationChannels    NotificationChannel[]
+  inAppNotifications      InAppNotification[]
+  notificationPreferences NotificationPreference[]
+  notificationDeliveries  NotificationDelivery[]
+  incidents               Incident[]
+  maintenanceWindows      MaintenanceWindow[]
+  reports                 Report[]
+  billingProfile          BillingProfile?
+  payments                Payment[]
+  invoices                Invoice[]
+  usageRecords            UsageRecord[]
+  subscription            Subscription?
 
   @@index([slug])
   @@index([createdAt])
@@ -86,6 +108,7 @@ model User {
   email                   String                   @unique @db.VarChar(255)
   passwordHash            String                   @map("password_hash") @db.VarChar(255)
   fullName                String                   @map("full_name") @db.VarChar(100)
+  platformRole            PlatformRole             @default(USER) @map("platform_role")
   isEmailVerified         Boolean                  @default(false) @map("is_email_verified")
   emailVerifiedAt         DateTime?                @map("email_verified_at")
   isActive                Boolean                  @default(true) @map("is_active")
@@ -107,6 +130,10 @@ model User {
   createdApiKeys          ApiKey[]                 @relation("CreatedApiKeys")
   revokedApiKeys          ApiKey[]                 @relation("RevokedApiKeys")
   createdMonitors         Monitor[]                @relation("MonitorCreatedBy")
+  assignedIncidents       Incident[]               @relation("IncidentAssignee")
+  incidentNotes           IncidentNote[]
+  inAppNotifications      InAppNotification[]
+  notificationPreferences NotificationPreference[]
 
   @@index([email])
   @@map("users")
@@ -1181,14 +1208,75 @@ enum IncidentStatus {
   OPEN
   TRIGGERED
   ACKNOWLEDGED
+  INVESTIGATING
   RESOLVED
 }
 
 enum IncidentSeverity {
   INFO
+  LOW
+  MEDIUM
   WARNING
+  HIGH
   ERROR
   CRITICAL
+}
+
+enum IncidentSource {
+  MONITOR
+  AGENT
+  APPLICATION
+  JOB
+  NETWORK
+  SECURITY
+  IOT
+  INTEGRATION
+  MANUAL
+}
+
+enum NotificationDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum AlertEventType {
+  MONITOR_DOWN
+  API_FAILURE
+  SSL_EXPIRING
+  AGENT_OFFLINE
+  APPLICATION_FAILURE
+  NETWORK_DEVICE_DOWN
+  HIGH_RESOURCE_USAGE
+  SECURITY_ALERT
+  INTEGRATION_FAILURE
+  INCIDENT_RECOVERY
+}
+
+enum BillingInterval {
+  MONTHLY
+  YEARLY
+}
+
+enum PaymentProvider {
+  SANDBOX
+  STRIPE
+  RAZORPAY
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  OPEN
+  PAID
+  VOID
 }
 
 model AlertPolicy {
@@ -1246,20 +1334,28 @@ enum NotificationChannelType {
   DISCORD
   TELEGRAM
   PAGERDUTY
+  IN_APP
 }
 
 model NotificationChannel {
-  id             String                  @id @default(uuid()) @db.Uuid
-  organizationId String                  @map("organization_id") @db.Uuid
-  name           String                  @db.VarChar(100)
+  id             String                   @id @default(uuid()) @db.Uuid
+  organizationId String                   @map("organization_id") @db.Uuid
+  name           String                   @db.VarChar(100)
   type           NotificationChannelType
-  configEnc      String                  @map("config_enc") @db.Text
-  isEnabled      Boolean                 @default(true) @map("is_enabled")
-  createdAt      DateTime                @default(now()) @map("created_at")
-  updatedAt      DateTime                @updatedAt @map("updated_at")
+  configEnc      String                   @map("config_enc") @db.Text
+  secretHash     String?                  @map("secret_hash") @db.VarChar(255)
+  secretPrefix   String?                  @map("secret_prefix") @db.VarChar(32)
+  secretEnc      String?                  @map("secret_enc") @db.Text
+  eventsJson     Json                     @default("[]") @map("events_json") @db.JsonB
+  isEnabled      Boolean                  @default(true) @map("is_enabled")
+  lastTestedAt   DateTime?                @map("last_tested_at")
+  lastTestStatus String?                  @map("last_test_status") @db.VarChar(40)
+  createdAt      DateTime                 @default(now()) @map("created_at")
+  updatedAt      DateTime                 @updatedAt @map("updated_at")
 
-  organization   Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization   Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   escalations    EscalationPolicy[]
+  deliveries     NotificationDelivery[]
 
   @@index([organizationId])
   @@map("notification_channels")
@@ -1277,10 +1373,14 @@ model Incident {
   integrationId       String?            @map("integration_id") @db.Uuid
   securityDetectionId String?            @map("security_detection_id") @db.Uuid
   triggerCheckId      String?            @map("trigger_check_id") @db.Uuid
+  source              IncidentSource     @default(MONITOR)
   title               String             @db.VarChar(255)
+  description         String?            @db.Text
   severity            IncidentSeverity   @default(ERROR)
   status              IncidentStatus     @default(OPEN)
   rootCauseSummary    String?            @map("root_cause_summary") @db.Text
+  resolutionNotes     String?            @map("resolution_notes") @db.Text
+  assignedToUserId    String?            @map("assigned_to_user_id") @db.Uuid
   startedAt           DateTime           @default(now()) @map("started_at")
   lastObservedAt      DateTime           @default(now()) @map("last_observed_at")
   acknowledgedAt      DateTime?          @map("acknowledged_at")
@@ -1299,7 +1399,11 @@ model Incident {
   iotDevice           IoTDevice?         @relation(fields: [iotDeviceId], references: [id], onDelete: SetNull)
   integration         Integration?       @relation(fields: [integrationId], references: [id], onDelete: SetNull)
   securityDetection   SecurityDetection? @relation(fields: [securityDetectionId], references: [id], onDelete: SetNull)
+  assignedTo          User?              @relation("IncidentAssignee", fields: [assignedToUserId], references: [id], onDelete: SetNull)
   events              IncidentEvent[]
+  notes               IncidentNote[]
+  deliveries          NotificationDelivery[]
+  escalationStates    AlertEscalationState[]
 
   @@index([organizationId, status])
   @@index([monitorId, status])
@@ -1332,35 +1436,320 @@ model Plan {
   id                   String           @id @default(uuid()) @db.Uuid
   name                 String           @unique @db.VarChar(50)
   tier                 SubscriptionTier @unique
+  description          String?          @db.VarChar(255)
+  priceMonthlyCents    Int              @default(0) @map("price_monthly_cents")
+  priceYearlyCents     Int              @default(0) @map("price_yearly_cents")
+  currency             String           @default("USD") @db.VarChar(10)
   stripePriceIdMonthly String?          @map("stripe_price_id_monthly") @db.VarChar(100)
   stripePriceIdYearly  String?          @map("stripe_price_id_yearly") @db.VarChar(100)
   maxMonitors          Int              @map("max_monitors")
   minCheckIntervalSec  Int              @map("min_check_interval_sec")
   maxAgents            Int              @map("max_agents")
+  maxApplications      Int              @default(2) @map("max_applications")
+  maxNetworkDevices    Int              @default(2) @map("max_network_devices")
+  maxAlertRules        Int              @default(5) @map("max_alert_rules")
   retentionDays        Int              @map("retention_days")
   allowSnmp            Boolean          @default(false) @map("allow_snmp")
   allowSecurityEvents  Boolean          @default(false) @map("allow_security_events")
+  allowTelegram        Boolean          @default(false) @map("allow_telegram")
+  allowWebhooks        Boolean          @default(false) @map("allow_webhooks")
+  allowReports         Boolean          @default(false) @map("allow_reports")
+  isCustom             Boolean          @default(false) @map("is_custom")
+  isActive             Boolean          @default(true) @map("is_active")
   subscriptions        Subscription[]
 
   @@map("plans")
 }
 
 model Subscription {
-  id                   String             @id @default(uuid()) @db.Uuid
-  organizationId       String             @unique @map("organization_id") @db.Uuid
-  planId               String             @map("plan_id") @db.Uuid
-  stripeCustomerId     String?            @unique @map("stripe_customer_id") @db.VarChar(100)
-  stripeSubscriptionId String?            @unique @map("stripe_subscription_id") @db.VarChar(100)
-  status               SubscriptionStatus @default(TRIALING)
-  currentPeriodStart   DateTime           @map("current_period_start")
-  currentPeriodEnd     DateTime           @map("current_period_end")
-  cancelAtPeriodEnd    Boolean            @default(false) @map("cancel_at_period_end")
-  createdAt            DateTime           @default(now()) @map("created_at")
-  updatedAt            DateTime           @updatedAt @map("updated_at")
+  id                     String             @id @default(uuid()) @db.Uuid
+  organizationId         String             @unique @map("organization_id") @db.Uuid
+  planId                 String             @map("plan_id") @db.Uuid
+  provider               PaymentProvider    @default(SANDBOX)
+  billingInterval        BillingInterval    @default(MONTHLY) @map("billing_interval")
+  stripeCustomerId       String?            @unique @map("stripe_customer_id") @db.VarChar(100)
+  stripeSubscriptionId   String?            @unique @map("stripe_subscription_id") @db.VarChar(100)
+  providerSubscriptionId String?            @map("provider_subscription_id") @db.VarChar(120)
+  status                 SubscriptionStatus @default(TRIALING)
+  currentPeriodStart     DateTime           @map("current_period_start")
+  currentPeriodEnd       DateTime           @map("current_period_end")
+  cancelAtPeriodEnd      Boolean            @default(false) @map("cancel_at_period_end")
+  gracePeriodEndsAt      DateTime?          @map("grace_period_ends_at")
+  trialEndsAt            DateTime?          @map("trial_ends_at")
+  canceledAt             DateTime?          @map("canceled_at")
+  createdAt              DateTime           @default(now()) @map("created_at")
+  updatedAt              DateTime           @updatedAt @map("updated_at")
 
-  organization         Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  plan                 Plan               @relation(fields: [planId], references: [id], onDelete: Restrict)
+  organization           Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  plan                   Plan               @relation(fields: [planId], references: [id], onDelete: Restrict)
+  payments               Payment[]
+  invoices               Invoice[]
 
   @@index([organizationId])
   @@map("subscriptions")
+}
+
+model IncidentNote {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  incidentId     String       @map("incident_id") @db.Uuid
+  authorUserId   String?      @map("author_user_id") @db.Uuid
+  content        String       @db.Text
+  isInternal     Boolean      @default(true) @map("is_internal")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  incident       Incident     @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  author         User?        @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
+
+  @@index([incidentId, createdAt])
+  @@index([organizationId])
+  @@map("incident_notes")
+}
+
+model InAppNotification {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  userId         String?      @map("user_id") @db.Uuid
+  incidentId     String?      @map("incident_id") @db.Uuid
+  title          String       @db.VarChar(255)
+  message        String       @db.Text
+  severity       String       @default("INFO") @db.VarChar(20)
+  category       String       @default("SYSTEM") @db.VarChar(40)
+  isRead         Boolean      @default(false) @map("is_read")
+  readAt         DateTime?    @map("read_at")
+  metadataJson   Json?        @map("metadata_json") @db.JsonB
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, isRead, createdAt(sort: Desc)])
+  @@index([userId, isRead])
+  @@map("in_app_notifications")
+}
+
+model NotificationPreference {
+  id              String       @id @default(uuid()) @db.Uuid
+  organizationId  String       @map("organization_id") @db.Uuid
+  userId          String?      @map("user_id") @db.Uuid
+  emailEnabled    Boolean      @default(true) @map("email_enabled")
+  telegramEnabled Boolean      @default(true) @map("telegram_enabled")
+  webhookEnabled  Boolean      @default(true) @map("webhook_enabled")
+  inAppEnabled    Boolean      @default(true) @map("in_app_enabled")
+  minSeverity     String       @default("INFO") @map("min_severity") @db.VarChar(20)
+  mutedEventTypes String[]     @default([]) @map("muted_event_types")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user            User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([organizationId])
+  @@map("notification_preferences")
+}
+
+model NotificationDelivery {
+  id             String                     @id @default(uuid()) @db.Uuid
+  organizationId String                     @map("organization_id") @db.Uuid
+  channelId      String?                    @map("channel_id") @db.Uuid
+  incidentId     String?                    @map("incident_id") @db.Uuid
+  alertRuleId    String?                    @map("alert_rule_id") @db.Uuid
+  channelType    NotificationChannelType    @map("channel_type")
+  eventType      String                     @map("event_type") @db.VarChar(60)
+  status         NotificationDeliveryStatus @default(PENDING)
+  attemptCount   Int                        @default(1) @map("attempt_count")
+  httpStatus     Int?                       @map("http_status")
+  lastError      String?                    @map("last_error") @db.Text
+  payloadSummary String?                    @map("payload_summary") @db.VarChar(255)
+  deliveredAt    DateTime?                  @map("delivered_at")
+  createdAt      DateTime                   @default(now()) @map("created_at")
+
+  organization   Organization               @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  channel        NotificationChannel?       @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  incident       Incident?                  @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([status])
+  @@map("notification_deliveries")
+}
+
+model OrgAlertRule {
+  id                     String                 @id @default(uuid()) @db.Uuid
+  organizationId         String                 @map("organization_id") @db.Uuid
+  name                   String                 @db.VarChar(120)
+  description            String?                @db.VarChar(255)
+  eventType              AlertEventType         @map("event_type")
+  severity               IncidentSeverity       @default(ERROR)
+  enabled                Boolean                @default(true)
+  conditionsJson         Json                   @default("{}") @map("conditions_json") @db.JsonB
+  channelIds             String[]               @default([]) @map("channel_ids")
+  cooldownSeconds        Int                    @default(300) @map("cooldown_seconds")
+  repeatIntervalSeconds  Int                    @default(0) @map("repeat_interval_seconds")
+  escalationDelaySeconds Int                    @default(900) @map("escalation_delay_seconds")
+  escalationChannelIds   String[]               @default([]) @map("escalation_channel_ids")
+  lastTriggeredAt        DateTime?              @map("last_triggered_at")
+  createdAt              DateTime               @default(now()) @map("created_at")
+  updatedAt              DateTime               @updatedAt @map("updated_at")
+
+  organization           Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  escalationStates       AlertEscalationState[]
+
+  @@index([organizationId, eventType, enabled])
+  @@map("org_alert_rules")
+}
+
+model AlertEscalationState {
+  id               String       @id @default(uuid()) @db.Uuid
+  organizationId   String       @map("organization_id") @db.Uuid
+  incidentId       String       @map("incident_id") @db.Uuid
+  alertRuleId      String       @map("alert_rule_id") @db.Uuid
+  currentStep      Int          @default(1) @map("current_step")
+  lastNotifiedAt   DateTime     @default(now()) @map("last_notified_at")
+  nextEscalationAt DateTime?    @map("next_escalation_at")
+  acknowledgedStop Boolean      @default(false) @map("acknowledged_stop")
+  resolvedStop     Boolean      @default(false) @map("resolved_stop")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  incident         Incident     @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  alertRule        OrgAlertRule @relation(fields: [alertRuleId], references: [id], onDelete: Cascade)
+
+  @@unique([incidentId, alertRuleId])
+  @@index([nextEscalationAt, acknowledgedStop, resolvedStop])
+  @@map("alert_escalation_states")
+}
+
+model MaintenanceWindow {
+  id              String       @id @default(uuid()) @db.Uuid
+  organizationId  String       @map("organization_id") @db.Uuid
+  name            String       @db.VarChar(120)
+  description     String?      @db.VarChar(255)
+  startsAt        DateTime     @map("starts_at")
+  endsAt          DateTime     @map("ends_at")
+  monitorIds      String[]     @default([]) @map("monitor_ids")
+  createdByUserId String?      @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime     @default(now()) @map("created_at")
+
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, startsAt, endsAt])
+  @@map("maintenance_windows")
+}
+
+model Report {
+  id              String       @id @default(uuid()) @db.Uuid
+  organizationId  String       @map("organization_id") @db.Uuid
+  createdByUserId String?      @map("created_by_user_id") @db.Uuid
+  title           String       @db.VarChar(150)
+  reportType      String       @default("UPTIME_SUMMARY") @map("report_type") @db.VarChar(50)
+  timeRangePreset String       @default("7d") @map("time_range_preset") @db.VarChar(20)
+  rangeStart      DateTime     @map("range_start")
+  rangeEnd        DateTime     @map("range_end")
+  timezone        String       @default("UTC") @db.VarChar(60)
+  summaryJson     Json         @map("summary_json") @db.JsonB
+  createdAt       DateTime     @default(now()) @map("created_at")
+
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@map("reports")
+}
+
+model BillingProfile {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @unique @map("organization_id") @db.Uuid
+  billingName    String       @map("billing_name") @db.VarChar(120)
+  billingEmail   String       @map("billing_email") @db.VarChar(255)
+  taxId          String?      @map("tax_id") @db.VarChar(60)
+  taxRatePercent Float        @default(0.0) @map("tax_rate_percent")
+  countryCode    String       @default("US") @map("country_code") @db.VarChar(8)
+  addressLine    String?      @map("address_line") @db.VarChar(255)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("billing_profiles")
+}
+
+model Payment {
+  id                String          @id @default(uuid()) @db.Uuid
+  organizationId    String          @map("organization_id") @db.Uuid
+  subscriptionId    String?         @map("subscription_id") @db.Uuid
+  provider          PaymentProvider @default(SANDBOX)
+  providerOrderId   String?         @map("provider_order_id") @db.VarChar(120)
+  providerPaymentId String?         @map("provider_payment_id") @db.VarChar(120)
+  amountCents       Int             @map("amount_cents")
+  currency          String          @default("USD") @db.VarChar(10)
+  status            PaymentStatus   @default(PENDING)
+  failureReason     String?         @map("failure_reason") @db.Text
+  metadataJson      Json?           @map("metadata_json") @db.JsonB
+  paidAt            DateTime?       @map("paid_at")
+  createdAt         DateTime        @default(now()) @map("created_at")
+
+  organization      Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  subscription      Subscription?   @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  invoices          Invoice[]
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([providerOrderId])
+  @@map("payments")
+}
+
+model Invoice {
+  id                 String        @id @default(uuid()) @db.Uuid
+  organizationId     String        @map("organization_id") @db.Uuid
+  subscriptionId     String?       @map("subscription_id") @db.Uuid
+  paymentId          String?       @map("payment_id") @db.Uuid
+  invoiceNumber      String        @unique @map("invoice_number") @db.VarChar(60)
+  status             InvoiceStatus @default(OPEN)
+  subtotalCents      Int           @map("subtotal_cents")
+  taxRatePercent     Float         @default(0.0) @map("tax_rate_percent")
+  taxCents           Int           @default(0) @map("tax_cents")
+  totalCents         Int           @map("total_cents")
+  currency           String        @default("USD") @db.VarChar(10)
+  periodStart        DateTime      @map("period_start")
+  periodEnd          DateTime      @map("period_end")
+  billingDetailsJson Json?         @map("billing_details_json") @db.JsonB
+  issuedAt           DateTime      @default(now()) @map("issued_at")
+  paidAt             DateTime?     @map("paid_at")
+  createdAt          DateTime      @default(now()) @map("created_at")
+
+  organization       Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  subscription       Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  payment            Payment?      @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, issuedAt(sort: Desc)])
+  @@map("invoices")
+}
+
+model PaymentWebhookEvent {
+  id                 String          @id @default(uuid()) @db.Uuid
+  provider           PaymentProvider
+  externalEventId    String          @map("external_event_id") @db.VarChar(120)
+  eventType          String          @map("event_type") @db.VarChar(80)
+  payloadSummaryJson Json?           @map("payload_summary_json") @db.JsonB
+  processedAt        DateTime        @default(now()) @map("processed_at")
+
+  @@unique([provider, externalEventId])
+  @@map("payment_webhook_events")
+}
+
+model UsageRecord {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  metricKey      String       @map("metric_key") @db.VarChar(60)
+  quantity       Int
+  periodStart    DateTime     @map("period_start")
+  periodEnd      DateTime     @map("period_end")
+  idempotencyKey String       @map("idempotency_key") @db.VarChar(120)
+  recordedAt     DateTime     @default(now()) @map("recorded_at")
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, metricKey, recordedAt(sort: Desc)])
+  @@map("usage_records")
 }

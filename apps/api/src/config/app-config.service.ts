@@ -132,4 +132,20 @@ export class AppConfigService {
   get agentMaxPayloadBytes(): number {
     return this.config.AGENT_MAX_PAYLOAD_BYTES;
   }
+
+  get paymentProvider(): 'sandbox' | 'stripe' | 'razorpay' {
+    return this.config.PAYMENT_PROVIDER;
+  }
+
+  get stripeWebhookSecret(): string {
+    return this.config.STRIPE_WEBHOOK_SECRET;
+  }
+
+  get razorpayWebhookSecret(): string {
+    return this.config.RAZORPAY_WEBHOOK_SECRET;
+  }
+
+  get telegramApiBaseUrl(): string {
+    return this.config.TELEGRAM_API_BASE_URL;
+  }
 }

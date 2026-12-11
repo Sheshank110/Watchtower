@@ -7,7 +7,7 @@ watchtower/
 ├── apps/
 │   ├── web/                          # Next.js 15+ Enterprise Web Dashboard
 │   │   ├── src/
-│   │   │   ├── app/                  # App Router: layout, page, loading, error, not-found
+│   │   │   ├── app/                  # App Router: dashboard, admin/*, incidents/*, alerts, notifications, reports, billing/*, settings/*
 │   │   │   ├── components/           # shadcn/ui components (button, card, badge, skeleton, etc.)
 │   │   │   │   ├── layout/           # Sidebar, Header, OrgSwitcher, Navigation
 │   │   │   │   ├── ui/               # Reusable atomic UI primitives
@@ -25,8 +25,15 @@ watchtower/
 │       ├── src/
 │       │   ├── common/               # Global filters, interceptors, pipes
 │       │   │   ├── filters/          # HttpExceptionFilter (standardized error envelopes)
+│       │   │   ├── guards/           # PlatformAdminGuard, TenantGuard, PermissionsGuard
 │       │   │   ├── interceptors/     # LoggingInterceptor, TransformInterceptor (ApiResponse)
 │       │   │   └── pipes/            # ZodValidationPipe
+│       │   ├── admin/                # Platform-level operator endpoints (/api/v1/admin/*)
+│       │   ├── alerts/               # Alert rules, cooldowns, escalation & maintenance windows
+│       │   ├── billing/              # EntitlementsService, Plan/Subscription, Stripe/Razorpay/Sandbox webhooks & Invoices
+│       │   ├── dashboard/            # Customer dashboard aggregation (/api/v1/dashboard/*)
+│       │   ├── notifications/        # Email, Telegram, signed Webhooks & In-App inbox/preferences
+│       │   ├── reports/              # Historical analytics, saved snapshots & CSV/PDF exports
 │       │   ├── config/               # AppConfigModule & AppConfigService (Zod validation)
 │       │   ├── database/             # PrismaModule & PrismaService (PostgreSQL ping)
 │       │   ├── redis/                # RedisModule & RedisService (Redis ping)
@@ -47,9 +54,9 @@ watchtower/
 │
 │   └── worker/                       # Standalone BullMQ Monitoring Worker Process
 │       ├── src/
-│       │   ├── queues/               # BullMQ queue config & Redis health snapshot
+│       │   ├── queues/               # BullMQ queue config, notification queue & Redis health snapshot
 │       │   ├── schedulers/           # Startup/periodic DB-to-BullMQ reconciliation
-│       │   ├── processors/           # Monitor check execution & transactional state commit
+│       │   ├── processors/           # Monitor checks, network polls & notification/escalation worker
 │       │   ├── services/             # Worker HTTP liveness/readiness probe server
 │       │   └── main.ts               # Graceful lifecycle & signal handling
 │       ├── package.json
@@ -82,7 +89,9 @@ watchtower/
 │   │   │   ├── application-health.engine.ts # App heartbeats & job timeout/miss evaluator
 │   │   │   ├── snmp.poller.ts        # net-snmp SNMPv3/v2c IF-MIB & sysDescr poller
 │   │   │   ├── security-detection.engine.ts # Event redaction, sliding window & cooldown rules
-│   │   │   └── integrations.engine.ts# Vendor HTTP probe & test-fixture adapter contract
+│   │   │   ├── integrations.engine.ts# Vendor HTTP probe & test-fixture adapter contract
+│   │   │   ├── notification.dispatcher.ts # SSRF-guarded signed Webhooks & Telegram Bot dispatcher
+│   │   │   └── analytics.engine.ts   # Non-SLA sample uptime, MTTA/MTTR, CSV & %PDF-1.4 exporter
 │   │   ├── package.json
 │   │   └── tsconfig.json
 │   │
@@ -102,6 +111,8 @@ watchtower/
 │   │   │   ├── auth.validator.ts     # User login & registration schemas
 │   │   │   ├── monitor.validator.ts  # Synthetic monitor creation & update schemas
 │   │   │   ├── agent.validator.ts    # Agent enrollment & telemetry payload schemas
+│   │   │   ├── advanced.validator.ts # Phase 5 application, SNMPv3, security & IoT schemas
+│   │   │   ├── saas.validator.ts     # Alerts, notifications, billing, reports & admin schemas
 │   │   │   └── index.ts
 │   │   ├── package.json
 │   │   └── tsconfig.json
@@ -144,7 +155,8 @@ watchtower/
 │   ├── DEVELOPMENT_SETUP.md
 │   ├── PROJECT_STRUCTURE.md
 │   ├── ENVIRONMENT_VARIABLES.md
-│   └── PHASE_1_REPORT.md
+│   ├── PHASE_1_REPORT.md
+│   └── PHASE_6_REPORT.md
 │
 ├── scripts/                          # Verification and Operational Utilities
 │   ├── start-dev-services.js         # Docker dev launcher

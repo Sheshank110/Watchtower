@@ -7,23 +7,30 @@ import {
   Activity,
   AlertTriangle,
   AppWindow,
+  BarChart3,
   Bell,
   Building2,
   Cpu,
+  CreditCard,
+  FileText,
   Globe,
+  HeartPulse,
   KeyRound,
   LogOut,
   Network,
   Plug,
   Radio,
+  Receipt,
+  ScrollText,
   Server,
   Shield,
   ShieldAlert,
+  ShieldCheck,
   Sliders,
   User,
   Users,
 } from 'lucide-react';
-import { Permissions, PermissionCode } from '@watchtower/shared';
+import { Permissions, PermissionCode, PlatformRole } from '@watchtower/shared';
 import { useAuth } from '@/contexts/auth-context';
 import { cn } from '@/lib/utils';
 import { Badge } from '../ui/badge';
@@ -33,41 +40,16 @@ interface NavItem {
   title: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
-  badge?: string;
   requiredPermission?: PermissionCode;
 }
 
 const monitoringItems: NavItem[] = [
-  {
-    title: 'Overview',
-    href: '/dashboard',
-    icon: Activity,
-  },
-  {
-    title: 'Synthetic Monitors',
-    href: '/monitors',
-    icon: Globe,
-  },
-  {
-    title: 'Server Agents',
-    href: '/agents',
-    icon: Server,
-  },
-  {
-    title: 'Applications & Jobs',
-    href: '/applications',
-    icon: AppWindow,
-  },
-  {
-    title: 'Network & SNMP',
-    href: '/network-devices',
-    icon: Network,
-  },
-  {
-    title: 'IoT & Equipment',
-    href: '/iot-devices',
-    icon: Cpu,
-  },
+  { title: 'Overview', href: '/dashboard', icon: Activity },
+  { title: 'Websites & APIs', href: '/monitors', icon: Globe },
+  { title: 'Servers & Agents', href: '/agents', icon: Server },
+  { title: 'Applications', href: '/applications', icon: AppWindow },
+  { title: 'Network & SNMP', href: '/network-devices', icon: Network },
+  { title: 'IoT & Equipment', href: '/iot-devices', icon: Cpu },
   {
     title: 'Security Events',
     href: '/security-events',
@@ -80,40 +62,41 @@ const monitoringItems: NavItem[] = [
     icon: Sliders,
     requiredPermission: Permissions.AUDIT_READ,
   },
-  {
-    title: 'Integrations',
-    href: '/integrations',
-    icon: Plug,
-  },
-  {
-    title: 'Incidents',
-    href: '/incidents',
-    icon: AlertTriangle,
-  },
-  {
-    title: 'Alert Policies',
-    href: '/alerts',
-    icon: Bell,
-    badge: 'Phase 7',
-  },
 ];
 
-const settingsItems: NavItem[] = [
+const operationsItems: NavItem[] = [
   {
-    title: 'Profile',
-    href: '/settings/profile',
-    icon: User,
+    title: 'Incident Center',
+    href: '/incidents',
+    icon: AlertTriangle,
+    requiredPermission: Permissions.INCIDENT_READ,
+  },
+  { title: 'Alert Policies', href: '/alerts', icon: Bell },
+  { title: 'Notifications', href: '/notifications', icon: Radio },
+  { title: 'Analytics & Reports', href: '/reports', icon: BarChart3 },
+  { title: 'Integrations', href: '/integrations', icon: Plug },
+];
+
+const accountItems: NavItem[] = [
+  {
+    title: 'Subscription',
+    href: '/billing/subscription',
+    icon: CreditCard,
+    requiredPermission: Permissions.ORG_READ,
   },
   {
-    title: 'Security & Sessions',
-    href: '/settings/security',
-    icon: Shield,
+    title: 'Billing Portal',
+    href: '/billing',
+    icon: Receipt,
+    requiredPermission: Permissions.BILLING_READ,
   },
   {
-    title: 'Organizations',
-    href: '/settings/organizations',
-    icon: Building2,
+    title: 'Invoices',
+    href: '/billing/invoices',
+    icon: FileText,
+    requiredPermission: Permissions.BILLING_READ,
   },
+  { title: 'Organization', href: '/settings/organizations', icon: Building2 },
   {
     title: 'Team & Invitations',
     href: '/settings/team',
@@ -126,6 +109,19 @@ const settingsItems: NavItem[] = [
     icon: KeyRound,
     requiredPermission: Permissions.API_KEY_READ,
   },
+  { title: 'Profile', href: '/settings/profile', icon: User },
+  { title: 'Security & Sessions', href: '/settings/security', icon: Shield },
+];
+
+const adminItems: NavItem[] = [
+  { title: 'Admin Overview', href: '/admin', icon: ShieldCheck },
+  { title: 'Organizations', href: '/admin/organizations', icon: Building2 },
+  { title: 'Users', href: '/admin/users', icon: Users },
+  { title: 'Subscriptions', href: '/admin/subscriptions', icon: CreditCard },
+  { title: 'Payments', href: '/admin/payments', icon: Receipt },
+  { title: 'Global Monitoring', href: '/admin/monitoring', icon: Activity },
+  { title: 'Platform Health', href: '/admin/platform-health', icon: HeartPulse },
+  { title: 'Admin Audit Logs', href: '/admin/audit-logs', icon: ScrollText },
 ];
 
 const guestItems: NavItem[] = [{ title: 'Overview', href: '/', icon: Activity }];
@@ -134,6 +130,7 @@ export function AppSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const {
+    user,
     isAuthenticated,
     organizations,
     activeOrganization,
@@ -142,33 +139,83 @@ export function AppSidebar() {
     logout,
   } = useAuth();
 
+  const isPlatformAdmin =
+    Boolean(user?.platformRole) && user?.platformRole !== PlatformRole.USER;
+
   const handleLogout = async () => {
     await logout();
     router.push('/login');
   };
 
-  const visiblePlatformItems = isAuthenticated ? monitoringItems : guestItems;
+  const renderGroup = (title: string, items: NavItem[]) => {
+    const visible = items.filter(
+      (item) =>
+        !item.requiredPermission || hasPermission(item.requiredPermission),
+    );
+    if (visible.length === 0) return null;
+
+    return (
+      <div className="space-y-1">
+        <p className="px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+          {title}
+        </p>
+        {visible.map((item) => {
+          const Icon = item.icon;
+          const isExact = pathname === item.href;
+          const isChild =
+            item.href !== '/dashboard' &&
+            item.href !== '/admin' &&
+            item.href !== '/billing' &&
+            item.href !== '/' &&
+            pathname.startsWith(`${item.href}/`);
+          const isActive =
+            isExact || isChild || (item.href === '/dashboard' && pathname === '/');
+
+          return (
+            <Link
+              key={item.title}
+              href={item.href}
+              className={cn(
+                'flex items-center gap-3 px-3 py-1.5 rounded-md text-sm font-medium transition-colors group',
+                isActive
+                  ? 'bg-primary/10 text-primary font-semibold'
+                  : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+              )}
+            >
+              <Icon
+                className={cn(
+                  'h-4 w-4 transition-colors shrink-0',
+                  isActive
+                    ? 'text-primary'
+                    : 'text-muted-foreground group-hover:text-foreground',
+                )}
+              />
+              <span className="truncate">{item.title}</span>
+            </Link>
+          );
+        })}
+      </div>
+    );
+  };
 
   return (
     <aside className="w-64 border-r bg-card flex flex-col shrink-0 min-h-screen">
-      {/* Brand Header */}
       <div className="h-16 px-6 border-b flex items-center gap-3">
         <Link href={isAuthenticated ? '/dashboard' : '/'} className="flex items-center gap-3">
           <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-sm">
-            <Radio className="h-5 w-5 animate-pulse" />
+            <Radio className="h-5 w-5" />
           </div>
           <div>
             <span className="font-bold tracking-tight text-base text-foreground block">
               WATCHTOWER
             </span>
             <span className="text-[10px] text-muted-foreground uppercase font-semibold tracking-wider block">
-              Monitoring SaaS
+              Infrastructure SaaS
             </span>
           </div>
         </Link>
       </div>
 
-      {/* Organization Switcher */}
       <div className="px-4 py-3 border-b bg-muted/20">
         {isAuthenticated ? (
           organizations.length > 0 && activeOrganization ? (
@@ -189,7 +236,7 @@ export function AppSidebar() {
                 aria-label="Switch active organization"
                 value={activeOrganization.id}
                 onChange={(e) => setActiveOrganizationId(e.target.value)}
-                className="w-full h-8 rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="w-full h-8 rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground"
               >
                 {organizations.map((org) => (
                   <option key={org.id} value={org.id}>
@@ -205,146 +252,46 @@ export function AppSidebar() {
                 href="/settings/organizations"
                 className="text-[11px] text-primary hover:underline block"
               >
-                Create your first organization →
+                Create workspace →
               </Link>
             </div>
           )
         ) : (
           <div className="flex items-center justify-between">
-            <div className="truncate">
-              <p className="text-xs font-medium text-foreground truncate">
-                Platform Preview
-              </p>
-              <p className="text-[11px] text-muted-foreground">Guest Session</p>
-            </div>
+            <p className="text-xs font-medium text-foreground">Guest Session</p>
             <Badge variant="outline" className="text-[10px] px-1.5 py-0">
-              FOUNDATION
+              SAAS
             </Badge>
           </div>
         )}
       </div>
 
-      {/* Navigation Links */}
       <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
-        <div className="space-y-1">
-          <p className="px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
-            Platform
-          </p>
-          {visiblePlatformItems
-            .filter(
-              (item) =>
-                !item.requiredPermission ||
-                hasPermission(item.requiredPermission),
-            )
-            .map((item) => {
-            const Icon = item.icon;
-            const isActive =
-              pathname === item.href ||
-              (item.href !== '/dashboard' &&
-                item.href !== '/' &&
-                pathname.startsWith(`${item.href}/`)) ||
-              (item.href === '/dashboard' && pathname === '/');
-            return (
-              <Link
-                key={item.title}
-                href={item.href}
-                className={cn(
-                  'flex items-center justify-between px-3 py-2 rounded-md text-sm font-medium transition-colors group',
-                  isActive
-                    ? 'bg-primary/10 text-primary font-semibold'
-                    : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-                )}
-              >
-                <div className="flex items-center gap-3">
-                  <Icon
-                    className={cn(
-                      'h-4 w-4 transition-colors',
-                      isActive
-                        ? 'text-primary'
-                        : 'text-muted-foreground group-hover:text-foreground',
-                    )}
-                  />
-                  <span>{item.title}</span>
-                </div>
-                {item.badge && (
-                  <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-mono">
-                    {item.badge}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </div>
-
-        {isAuthenticated && (
-          <div className="space-y-1">
-            <p className="px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
-              Account & Workspace
-            </p>
-            {settingsItems
-              .filter(
-                (item) =>
-                  !item.requiredPermission ||
-                  hasPermission(item.requiredPermission),
-              )
-              .map((item) => {
-                const Icon = item.icon;
-                const isActive = pathname === item.href;
-                return (
-                  <Link
-                    key={item.title}
-                    href={item.href}
-                    className={cn(
-                      'flex items-center justify-between px-3 py-2 rounded-md text-sm font-medium transition-colors group',
-                      isActive
-                        ? 'bg-primary/10 text-primary font-semibold'
-                        : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-                    )}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Icon
-                        className={cn(
-                          'h-4 w-4 transition-colors',
-                          isActive
-                            ? 'text-primary'
-                            : 'text-muted-foreground group-hover:text-foreground',
-                        )}
-                      />
-                      <span>{item.title}</span>
-                    </div>
-                  </Link>
-                );
-              })}
-          </div>
+        {isAuthenticated ? (
+          <>
+            {renderGroup('Monitoring', monitoringItems)}
+            {renderGroup('Operations', operationsItems)}
+            {renderGroup('Account & Billing', accountItems)}
+            {isPlatformAdmin && renderGroup('Platform Admin', adminItems)}
+          </>
+        ) : (
+          renderGroup('Platform', guestItems)
         )}
       </nav>
 
-      {/* Footer Info */}
-      <div className="p-4 border-t text-xs text-muted-foreground space-y-3">
-        {isAuthenticated && (
+      {isAuthenticated && (
+        <div className="p-3 border-t">
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
-            className="w-full justify-start gap-2 text-muted-foreground hover:text-destructive"
             onClick={() => void handleLogout()}
+            className="w-full justify-start text-muted-foreground hover:text-destructive"
           >
-            <LogOut className="h-3.5 w-3.5" />
-            <span>Sign Out</span>
+            <LogOut className="h-4 w-4 mr-2" />
+            Sign Out
           </Button>
-        )}
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <span>Engine Status</span>
-            <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Phase 2 Active
-            </span>
-          </div>
-          <p className="text-[11px] text-muted-foreground/80">
-            v0.2.0 Auth & Multi-Tenancy
-          </p>
         </div>
-      </div>
+      )}
     </aside>
   );
 }

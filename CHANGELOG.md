@@ -1,5 +1,20 @@
 # WATCHTOWER — Changelog
 
+## [0.6.0] — Phase 6: Complete SaaS Product, Dashboard, Notifications & Billing
+
+### Added
+- **Database Schema & Migration (`packages/database`)**:
+  - Added `PlatformRole`, `IncidentSource`, `IncidentStatus.INVESTIGATING`, expanded `IncidentSeverity`, `SubscriptionTier.BUSINESS`, `BillingInterval`, `PaymentProvider`, `PaymentStatus`, `InvoiceStatus`, `IncidentNote`, `InAppNotification`, `NotificationPreference`, `NotificationDelivery`, `OrgAlertRule`, `AlertEscalationState`, `MaintenanceWindow`, `Report`, `BillingProfile`, `Payment`, `Invoice`, `PaymentWebhookEvent`, `UsageRecord`, and extended `Plan`/`Subscription`/`NotificationChannel`/`Organization`.
+  - Applied migration `20261212010000_phase6_saas_product` and expanded `seed.ts` for all 5 commercial tiers.
+- **Dashboard, Platform Admin & Central Incident APIs (`apps/api`)**:
+  - Implemented `DashboardModule` (`/dashboard/overview`, `/health`, `/activity`), `AdminModule` guarded by dedicated `PlatformAdminGuard` (`/admin/*`), upgraded `IncidentsModule` (search/sort/acknowledge/assign/notes/resolve), and upgraded `EventsGateway` WebSocket authentication & tenant room checks.
+- **Notifications, Alert Escalation & Analytics (`apps/api`, `apps/worker`, `packages/monitoring`)**:
+  - Added `NotificationsModule` (Email, encrypted Telegram, HMAC-signed SSRF-guarded Webhooks, secret rotation, In-App notifications & preferences), `AlertsModule` (`OrgAlertRule`, `MaintenanceWindow`, 2-step `AlertEscalationState` + BullMQ `watchtower-notifications` worker processor), and `ReportsModule` (analytics aggregation, saved reports, CSV/PDF/JSON exports).
+- **Subscriptions, Payment Gateways & Usage Metering (`apps/api`)**:
+  - Implemented `@Global()` `BillingModule` (`EntitlementsService` enforcing backend resource quotas, `PaymentWebhooksController` with Stripe/Razorpay/Sandbox HMAC signature verification and `PaymentWebhookEvent` idempotency, configurable `BillingProfile` taxes, and downloadable PDF invoices).
+- **Frontend UI (`apps/web`)**:
+  - Replaced `/dashboard` with Recharts command dashboard, added unread notification bell + WebSocket hook (`realtime.ts`), upgraded `/incidents` + `/incidents/[incidentId]`, added `/alerts`, `/notifications`, `/reports`, `/billing`, `/billing/subscription`, `/billing/invoices`, `/settings/organization`, and full `/admin/*` administrator console.
+
 ## [0.5.0] — Phase 5: Advanced Monitoring & Integration Platform
 
 ### Added

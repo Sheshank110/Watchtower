@@ -8,6 +8,7 @@ import {
   AGENT_QUEUE_NAME,
   MONITOR_QUEUE_NAME,
   NETWORK_POLL_QUEUE_NAME,
+  NOTIFICATION_QUEUE_NAME,
 } from '@watchtower/shared';
 import { validateEnv } from '@watchtower/validators';
 import { processAgentTelemetryJob } from './processors/agent-telemetry.processor';
@@ -17,6 +18,11 @@ import {
   StructuredWorkerLogger,
 } from './processors/monitor-check.processor';
 import { processNetworkPollJob } from './processors/network-poll.processor';
+import {
+  NotificationDispatchJobPayload,
+  processNotificationJob,
+  runAlertEscalationCycle,
+} from './processors/notification.processor';
 import {
   buildRedisConnectionOptions,
   createMonitorCheckQueue,
@@ -83,6 +89,7 @@ async function bootstrap(): Promise<void> {
   let worker: Worker<MonitorCheckJobPayload> | null = null;
   let telemetryWorker: Worker<PersistAgentTelemetryInput> | null = null;
   let networkWorker: Worker<NetworkPollJobPayload> | null = null;
+  let notificationWorker: Worker<NotificationDispatchJobPayload> | null = null;
   let isShuttingDown = false;
 
   await prisma.$connect();
@@ -163,6 +170,31 @@ async function bootstrap(): Promise<void> {
     logger.warn('bullmq_network_worker_error', { message: err.message });
   });
 
+  notificationWorker = new Worker<NotificationDispatchJobPayload>(
+    NOTIFICATION_QUEUE_NAME,
+    async (job) => {
+      try {
+        return await processNotificationJob(prisma, config, job.data, logger, stats);
+      } catch (err) {
+        stats.jobsErrored += 1;
+        logger.error('notification_dispatch_unhandled_error', {
+          jobId: job.id,
+          channelId: job.data.channelId,
+          error: (err as Error).message,
+        });
+        throw err;
+      }
+    },
+    {
+      connection,
+      concurrency: config.WORKER_CONCURRENCY,
+    },
+  );
+
+  notificationWorker.on('error', (err) => {
+    logger.warn('bullmq_notification_worker_error', { message: err.message });
+  });
+
   const reconciliation = await reconcileMonitorSchedules(prisma, queue);
   logger.info('worker_schedules_reconciled', { ...reconciliation });
 
@@ -187,12 +219,13 @@ async function bootstrap(): Promise<void> {
       });
   }, 5 * 60 * 1000);
 
-  // Periodically scan agent heartbeats + application/background-job health without duplicate incidents
+  // Periodically scan agent heartbeats + application/background-job health + alert escalations
   const offlineScanInterval = setInterval(() => {
     if (isShuttingDown) return;
     void Promise.all([
       runAgentOfflineDetectionCycle(prisma, logger),
       evaluateStaleApplicationsAndJobs(prisma),
+      runAlertEscalationCycle(prisma, config, logger),
     ]).catch((err: Error) => {
       logger.warn('periodic_health_scan_failed', { error: err.message });
     });
@@ -229,6 +262,9 @@ async function bootstrap(): Promise<void> {
       }
       if (networkWorker) {
         await networkWorker.close();
+      }
+      if (notificationWorker) {
+        await notificationWorker.close();
       }
       await queue.close();
       await networkQueue.close();

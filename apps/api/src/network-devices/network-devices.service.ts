@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException, Optional } from '@nestjs/common';
 import {
   IncidentSeverity,
   IncidentStatus,
@@ -32,6 +28,7 @@ import {
 } from '@watchtower/shared';
 import { CreateNetworkDeviceDto } from '@watchtower/validators';
 import { AuditService } from '../audit/audit.service';
+import { EntitlementsService } from '../billing/entitlements.service';
 import { AppConfigService } from '../config/app-config.service';
 import { PrismaService } from '../database/prisma.service';
 
@@ -132,6 +129,8 @@ export class NetworkDevicesService {
     private readonly prisma: PrismaService,
     private readonly config: AppConfigService,
     private readonly auditService: AuditService,
+    @Optional()
+    private readonly entitlements?: EntitlementsService,
   ) {}
 
   async createDevice(params: {
@@ -141,6 +140,7 @@ export class NetworkDevicesService {
     meta: NetworkAuditMeta;
   }): Promise<NetworkDeviceDto> {
     const { organizationId, userId, dto, meta } = params;
+    await this.entitlements?.assertQuotaAvailable(organizationId, 'network_device');
 
     if (
       !this.config.allowPrivateNetworkTargets &&

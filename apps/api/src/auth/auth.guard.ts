@@ -8,6 +8,7 @@ import {
   ACCESS_TOKEN_COOKIE_NAME,
   API_KEY_HEADER_NAME,
   ErrorCodes,
+  PlatformRole,
 } from '@watchtower/shared';
 import * as jwt from 'jsonwebtoken';
 import {
@@ -96,6 +97,7 @@ export class AuthGuard implements CanActivate {
             id: true,
             email: true,
             fullName: true,
+            platformRole: true,
             isActive: true,
             deletedAt: true,
           },
@@ -136,6 +138,7 @@ export class AuthGuard implements CanActivate {
       id: session.user.id,
       email: session.user.email,
       fullName: session.user.fullName,
+      platformRole: (session.user.platformRole as PlatformRole) ?? PlatformRole.USER,
       sessionId: session.id,
       authType: 'jwt',
     };

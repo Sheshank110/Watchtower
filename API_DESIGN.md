@@ -341,3 +341,16 @@ All tenant management routes require `AuthGuard`, `TenantGuard`, `PermissionsGua
   - `POST /api/v1/organizations/:organizationId/integrations/:integrationId/test`
   - `POST /api/v1/organizations/:organizationId/integrations/:integrationId/sync`
 
+---
+
+## 6. Phase 6 SaaS Product, Notifications, Reporting & Billing Endpoints
+
+- **Dashboard**: `GET /api/v1/dashboard/overview`, `/dashboard/health`, `/dashboard/activity`.
+- **Central Incidents**: `POST /api/v1/organizations/:organizationId/incidents/:incidentId/acknowledge`, `PATCH .../:incidentId`, `POST .../:incidentId/notes`.
+- **Notifications & Channels**: `GET .../notifications`, `POST .../notifications/:id/read`, `POST .../notifications/read-all`, `GET/PATCH .../notification-preferences`, `GET/POST/DELETE .../notification-channels`, `POST .../notification-channels/:id/test`, `POST .../rotate-secret`, `GET .../notification-deliveries`.
+- **Alert Rules & Maintenance**: `GET/POST/PATCH/DELETE .../alert-rules`, `POST .../alert-rules/evaluate-escalations`, `GET/POST/DELETE .../maintenance-windows`.
+- **Analytics & Reports**: `GET .../analytics`, `GET/POST .../reports`, `GET .../reports/:reportId`, `GET .../reports/:reportId/export?format=CSV|PDF|JSON`.
+- **Subscriptions, Billing & Webhooks**: `GET /api/v1/plans`, `GET .../subscription`, `POST .../subscription/checkout`, `POST .../subscription/cancel`, `GET .../billing`, `PATCH .../billing/profile`, `GET .../invoices`, `GET .../invoices/:invoiceId/download`, `GET .../payments`, and `POST /api/v1/webhooks/payments/:provider` (`@SkipCsrf()`, HMAC verified).
+- **Platform Admin (`PlatformAdminGuard`)**: `GET /api/v1/admin/overview`, `/organizations`, `/organizations/:id`, `PATCH /organizations/:id/suspension`, `/users`, `/subscriptions`, `/payments`, `/monitoring`, `/platform-health`, `/audit-logs`.
+
+

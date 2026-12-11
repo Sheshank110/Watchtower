@@ -48,8 +48,11 @@ export function IncidentStatusBadge({ status }: { status: IncidentStatus }) {
       return <Badge variant="success">RESOLVED</Badge>;
     case IncidentStatus.ACKNOWLEDGED:
       return <Badge variant="warning">ACKNOWLEDGED</Badge>;
+    case IncidentStatus.INVESTIGATING:
+      return <Badge variant="warning">INVESTIGATING</Badge>;
     case IncidentStatus.OPEN:
     case IncidentStatus.TRIGGERED:
+    default:
       return <Badge variant="destructive">OPEN</Badge>;
   }
 }

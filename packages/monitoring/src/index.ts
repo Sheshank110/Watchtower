@@ -7,3 +7,5 @@ export * from './application-health.engine';
 export * from './security-detection.engine';
 export * from './snmp.poller';
 export * from './integrations.engine';
+export * from './notification.dispatcher';
+export * from './analytics.engine';

@@ -211,5 +211,15 @@ Audit log entries are append-only; application database credentials are restrict
 - **Independent Hashed Device/Application Keys**: Applications (`wt_app_...` / `X-Application-Key`) and IoT devices (`wt_iot_...` / `X-Device-Key`) authenticate with SHA-256 hashed credentials checked in constant time; MQTT topics and 128 KiB payload caps are enforced server-side.
 - **Read-Only Physical & Security Guarantees**: IP camera and physical equipment adapters collect health metadata only (zero video footage streams, zero actuator/lock/alarm commands), and detection rules generate auditable alerts without destructive auto-remediation.
 
+---
+
+## 11. Phase 6 SaaS Product, Notification & Billing Controls
+
+- **Platform Admin Isolation**: `PlatformAdminGuard` separates platform operators (`PlatformRole`) from customer organization `OWNER` roles and logs administrative views/suspensions cleanly without revealing encrypted customer secrets.
+- **WebSocket Tenant Guard**: `/ws/telemetry` requires valid JWT session handshake and verifies `OrganizationMember` before permitting subscriptions to `org:<uuid>` rooms.
+- **Signed Outbound Webhooks & Telegram Tokens**: Channel credentials are AES-256-GCM encrypted; outbound webhooks enforce HTTPS/SSRF rules in production and sign payloads with timestamped HMAC-SHA256 headers (`X-Watchtower-Signature`).
+- **Signed Idempotent Payment Webhooks & Backend Quotas**: `POST /api/v1/webhooks/payments/:provider` verifies raw-body HMAC signatures (`Stripe`/`Razorpay`/`Sandbox`), deduplicates via `PaymentWebhookEvent`, never stores raw card/CVV fields, and enforces plan quotas server-side in `EntitlementsService`.
+
+
 
 

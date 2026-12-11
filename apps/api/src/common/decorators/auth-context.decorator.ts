@@ -1,11 +1,12 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
-import { PermissionCode, UserRole } from '@watchtower/shared';
+import { PermissionCode, PlatformRole, UserRole } from '@watchtower/shared';
 import { Request } from 'express';
 
 export interface AuthenticatedPrincipal {
   id: string;
   email?: string;
   fullName?: string;
+  platformRole?: PlatformRole;
   sessionId?: string;
   authType: 'jwt' | 'api_key';
   apiKeyId?: string;

@@ -378,5 +378,14 @@ To achieve live dashboard responsiveness without polling the database repeatedly
 - **Security Event Ingestion & Rules (`SecurityMonitoringModule`, `security-detection.engine.ts`)**: Normalized, secret-redacted multi-tenant event stream evaluating 7 default + custom threshold/window/cooldown detection rules (`SecurityDetection` + linked `Incident`).
 - **IoT, IP Camera Health & External Integrations (`IoTDevicesModule`, `IntegrationsModule`, `integrations.engine.ts`)**: Strictly read-only health/sensor ingestion (`X-Device-Key` + MQTT topic isolation + 128 KiB payload limit, zero video footage, zero actuator control) and pluggable external vendor adapters (`httpVendorHealthAdapter` + explicitly marked `isTestFixture` adapter).
 
+---
+
+## 10. Phase 6 Implementation Notes (SaaS Product, Notifications & Billing)
+
+- **Customer & Admin Separation (`DashboardModule`, `AdminModule`, `PlatformAdminGuard`)**: Organization-scoped dashboard aggregations (`/dashboard/overview`, `/health`, `/activity`) remain strictly tenant-isolated, while `/admin/*` endpoints enforce a dedicated `User.platformRole` (`PLATFORM_SUPPORT`, `PLATFORM_ADMIN`, `SUPER_ADMIN`) independent of organization `OWNER` roles.
+- **Notifications & Escalations (`NotificationsModule`, `AlertsModule`, `apps/worker`)**: Supports Email (`EmailService`), Telegram Bot API, HMAC-signed SSRF-guarded Webhooks (`X-Watchtower-Signature`), and In-App notifications (`EventsGateway` JWT+org verified WebSocket broadcasts + polling fallback) backed by `OrgAlertRule`, `AlertEscalationState`, `MaintenanceWindow`, and `watchtower-notifications` BullMQ worker processing.
+- **Analytics, Subscriptions & Billing (`ReportsModule`, `BillingModule`, `EntitlementsService`)**: Computes historical uptime/MTTR/MTTA ratios with non-SLA disclaimers and CSV/PDF export; enforces central `Plan` quotas on resource creation (`403 QUOTA_EXCEEDED`); processes verified Stripe/Razorpay/Sandbox webhooks idempotently (`PaymentWebhookEvent`) before upgrading subscriptions and issuing taxed `Invoice` PDFs.
+
+
 
 

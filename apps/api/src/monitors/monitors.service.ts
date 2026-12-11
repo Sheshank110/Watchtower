@@ -51,6 +51,7 @@ import {
 } from '@watchtower/validators';
 import { AuditService } from '../audit/audit.service';
 import { AppConfigService } from '../config/app-config.service';
+import { EntitlementsService } from '../billing/entitlements.service';
 import { PrismaService } from '../database/prisma.service';
 import { mapIncidentToDto } from '../incidents/incidents.service';
 import { MonitoringQueueService } from '../monitoring/monitoring-queue.service';
@@ -161,6 +162,8 @@ export class MonitorsService {
     @Optional()
     @Inject(MONITOR_DNS_LOOKUP_TOKEN)
     private readonly customDnsLookup?: (hostname: string) => Promise<ResolvedAddress[]>,
+    @Optional()
+    private readonly entitlements?: EntitlementsService,
   ) {}
 
   private assertIntervalBounds(intervalSeconds: number): void {
@@ -253,6 +256,7 @@ export class MonitorsService {
   }): Promise<MonitorDto> {
     const { organizationId, userId, dto, meta } = params;
 
+    await this.entitlements?.assertQuotaAvailable(organizationId, 'monitor');
     this.assertIntervalBounds(dto.intervalSeconds);
     const validatedTarget = await this.validateTargetOrThrow(
       dto.type,

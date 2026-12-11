@@ -2,6 +2,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
@@ -23,6 +24,7 @@ import {
   CreateAgentEnrollmentTokenDto,
 } from '@watchtower/validators';
 import { AuditService } from '../audit/audit.service';
+import { EntitlementsService } from '../billing/entitlements.service';
 import { generateBase62, sha256Hash } from '../common/utils/crypto.util';
 import { PrismaService } from '../database/prisma.service';
 
@@ -64,6 +66,8 @@ export class AgentEnrollmentService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditService: AuditService,
+    @Optional()
+    private readonly entitlements?: EntitlementsService,
   ) {}
 
   async createEnrollmentToken(params: {
@@ -202,6 +206,11 @@ export class AgentEnrollmentService {
           message: 'Enrollment token has already reached its usage limit',
         });
       }
+
+      await this.entitlements?.assertQuotaAvailable(
+        tokenRecord.organizationId,
+        'agent',
+      );
 
       // Atomic compare-and-swap consume via native Prisma eliminates concurrency races and raw SQL timezone drift
       const nextUsedCount = tokenRecord.usedCount + 1;
