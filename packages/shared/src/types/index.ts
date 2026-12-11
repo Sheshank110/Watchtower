@@ -1,4 +1,5 @@
 import {
+  AgentCredentialStatus,
   AgentStatus,
   CheckOutcome,
   DnsRecordType,
@@ -266,17 +267,157 @@ export interface VerifiedDomainDto {
   createdAt: string;
 }
 
+export interface AgentEnrollmentTokenDto {
+  id: string;
+  organizationId: string;
+  name: string;
+  tokenPrefix: string;
+  maxUses: number;
+  usedCount: number;
+  expiresAt: string;
+  revokedAt: string | null;
+  createdAt: string;
+  isExpired: boolean;
+  isRevoked: boolean;
+  isExhausted: boolean;
+}
+
+export interface CreatedAgentEnrollmentTokenDto {
+  token: AgentEnrollmentTokenDto;
+  rawToken: string;
+}
+
+export interface AgentCredentialInfoDto {
+  id: string;
+  agentId: string;
+  keyPrefix: string;
+  status: AgentCredentialStatus;
+  lastUsedAt: string | null;
+  rotatedAt: string | null;
+  revokedAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+export interface AgentEnrolledResponseDto {
+  agentId: string;
+  organizationId: string;
+  agentCredential: string;
+  credentialPrefix: string;
+  heartbeatIntervalSeconds: number;
+  metricsIntervalSeconds: number;
+  missedHeartbeatThreshold: number;
+}
+
+export interface AgentRotatedCredentialDto {
+  agentId: string;
+  credential: AgentCredentialInfoDto;
+  rawCredential: string;
+}
+
+export interface AgentProcessDto {
+  id?: string;
+  pid: number;
+  name: string;
+  cpuPercent: number | null;
+  memoryPercent: number | null;
+  memoryBytes: string | null;
+  state: string;
+}
+
+export interface AgentServiceDto {
+  id?: string;
+  name: string;
+  displayName?: string | null;
+  status: string;
+  activeState?: string | null;
+  supported: boolean;
+  unsupportedReason?: string | null;
+}
+
+export interface AgentMetricSampleDto {
+  id: string;
+  agentId: string;
+  organizationId: string;
+  cpuUsagePercent: number | null;
+  cpuLogicalCores: number;
+  cpuPhysicalCores: number | null;
+  loadAvg1m: number | null;
+  loadAvg5m: number | null;
+  loadAvg15m: number | null;
+  memoryTotalBytes: string;
+  memoryUsedBytes: string;
+  memoryAvailableBytes: string;
+  memoryUsagePercent: number;
+  swapTotalBytes: string | null;
+  swapUsedBytes: string | null;
+  diskUsage: Array<Record<string, unknown>>;
+  networkIo: Array<Record<string, unknown>>;
+  capabilities?: Record<string, unknown> | null;
+  collectedAt: string;
+}
+
 export interface AgentDto {
   id: string;
   organizationId: string;
   hostname: string;
   platform: string;
   osDistro: string;
-  status: AgentStatus;
+  osRelease: string;
+  architecture: string;
+  manufacturer: string | null;
+  deviceModel: string | null;
+  cpuModel: string | null;
   cpuCores: number;
   totalMemoryBytes: string;
-  lastHeartbeatAt?: string;
+  diskSummary: Array<Record<string, unknown>>;
+  agentVersion: string;
+  status: AgentStatus;
+  heartbeatIntervalSeconds: number;
+  metricsIntervalSeconds: number;
+  missedHeartbeatThreshold: number;
+  monitoredProcesses: string[];
+  monitoredServices: string[];
+  lastHeartbeatAt: string | null;
+  lastSuccessfulCommunicationAt: string | null;
+  enrolledAt: string | null;
+  revokedAt: string | null;
+  ipAddress: string | null;
   createdAt: string;
+  updatedAt: string;
+  latestMetric?: AgentMetricSampleDto | null;
+  services?: AgentServiceDto[];
+  processes?: AgentProcessDto[];
+  credentials?: AgentCredentialInfoDto[];
+}
+
+export interface AgentStatusSummaryDto {
+  agentId: string;
+  organizationId: string;
+  hostname: string;
+  status: AgentStatus;
+  agentVersion: string;
+  heartbeatIntervalSeconds: number;
+  missedHeartbeatThreshold: number;
+  lastHeartbeatAt: string | null;
+  lastSuccessfulCommunicationAt: string | null;
+  heartbeatLagSeconds: number | null;
+  enrolledAt: string | null;
+  revokedAt: string | null;
+}
+
+export interface AgentHeartbeatResponseDto {
+  accepted: true;
+  agentId: string;
+  status: AgentStatus;
+  recoveredFromOffline: boolean;
+  config: {
+    heartbeatIntervalSeconds: number;
+    metricsIntervalSeconds: number;
+    missedHeartbeatThreshold: number;
+    monitoredProcesses: string[];
+    monitoredServices: string[];
+  };
 }
 
 export interface IncidentDto {

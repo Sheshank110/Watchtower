@@ -28,6 +28,8 @@ const TENANT_SCOPED_MODELS = new Set<string>([
   'VerifiedDomain',
   'Agent',
   'AgentEnrollmentToken',
+  'AgentCredential',
+  'AgentHeartbeat',
   'AgentMetric',
   'HeartbeatCheck',
   'NetworkDevice',

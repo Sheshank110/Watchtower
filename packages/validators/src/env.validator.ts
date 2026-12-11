@@ -43,6 +43,8 @@ export const envSchema = z.object({
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(100).default(10),
   WORKER_HEALTH_HOST: z.string().default('127.0.0.1'),
   WORKER_HEALTH_PORT: z.coerce.number().int().positive().default(4010),
+  AGENT_OFFLINE_CHECK_INTERVAL_MS: z.coerce.number().int().min(5000).default(30000),
+  AGENT_MAX_PAYLOAD_BYTES: z.coerce.number().int().min(4096).default(524288),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

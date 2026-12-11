@@ -29,7 +29,8 @@ export function LayoutShell({ children }: { children: React.ReactNode }) {
     pathname.startsWith('/dashboard') ||
     pathname.startsWith('/settings') ||
     pathname.startsWith('/monitors') ||
-    pathname.startsWith('/incidents');
+    pathname.startsWith('/incidents') ||
+    pathname.startsWith('/agents');
 
   React.useEffect(() => {
     if (!isLoading && isProtectedRoute && !isAuthenticated) {

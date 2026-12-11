@@ -1,5 +1,20 @@
 # WATCHTOWER — Changelog
 
+## [0.4.0] — Phase 4: Cross-Platform Monitoring Agent Implementation
+
+### Added
+- **Database Schema & Migrations (`packages/database`)**:
+  - Added `AgentCredential` and `AgentHeartbeat` models, extended `AgentStatus` (`PENDING`, `ERROR`, `REVOKED`), `AgentCredentialStatus`, `Agent`, `AgentEnrollmentToken`, `AgentMetric` (`idempotencyKey`, nullable OS load averages, capabilities), `ServerProcess`, and `ServerService`.
+  - Applied PostgreSQL migrations `20261211173000_phase4_agent_enums` and `20261211173001_phase4_agent_tables` including `incidents_agent_open_unique_idx`.
+- **Backend Agent Modules (`apps/api`)**:
+  - Implemented `AgentAuthenticationModule` (`AgentAuthGuard`, `@CurrentAgent()`), `AgentEnrollmentModule` (atomic bounded enrollment tokens & `/agents/enroll`), `AgentsModule` (management, allowlists, rotation, revocation), and `AgentMetricsModule` (`/heartbeat`, `/metrics`, `/rotate-credentials`).
+- **Telemetry & Offline Worker (`packages/monitoring`, `apps/worker`)**:
+  - Implemented `persistAgentTelemetrySample`, `detectAndMarkOfflineAgents`, BullMQ telemetry processor (`agent-telemetry.processor.ts`), and periodic offline scanner (`agent-offline-detector.service.ts`).
+- **Cross-Platform Monitoring Agent (`apps/agent`)**:
+  - Built `@watchtower/agent` CLI/daemon with OS adapters (`win32`, `linux`, `darwin`), DPAPI/Keychain/SecretService credential storage, bounded offline JSONL queue, 7 read-only collectors (`cpu`, `memory`, `disk`, `network`, `process`, `service`, `hardware`), systemd/launchd/Windows install/uninstall scripts, and release checksum generator (`scripts/build-agent-release.js`).
+- **Frontend UI (`apps/web`)**:
+  - Implemented `/agents`, `/agents/enroll`, `/agents/install`, and `/agents/[agentId]` management views.
+
 ## [0.3.0] — Phase 3: Core Monitoring Engine Implementation
 
 ### Added

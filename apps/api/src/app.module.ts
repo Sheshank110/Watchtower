@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { AgentAuthenticationModule } from './agent-authentication/agent-authentication.module';
+import { AgentEnrollmentModule } from './agent-enrollment/agent-enrollment.module';
+import { AgentMetricsModule } from './agent-metrics/agent-metrics.module';
+import { AgentsModule } from './agents/agents.module';
 import { ApiKeysModule } from './api-keys/api-keys.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
@@ -35,6 +39,10 @@ import { UsersModule } from './users/users.module';
     MembershipsModule,
     InvitationsModule,
     ApiKeysModule,
+    AgentAuthenticationModule,
+    AgentEnrollmentModule,
+    AgentsModule,
+    AgentMetricsModule,
     MonitoringModule,
     MonitorsModule,
     IncidentsModule,

@@ -1,0 +1,23 @@
+[Unit]
+Description=Watchtower Infrastructure Monitoring Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=watchtower
+Group=watchtower
+Environment=NODE_ENV=production
+Environment=WATCHTOWER_AGENT_DATA_DIR=/var/lib/watchtower-agent
+ExecStart=/usr/bin/node /opt/watchtower-agent/dist/cli/index.js start
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/watchtower-agent
+PrivateTmp=true
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

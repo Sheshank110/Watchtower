@@ -1,7 +1,9 @@
 import { Worker } from 'bullmq';
 import { prisma } from '@watchtower/database';
-import { MONITOR_QUEUE_NAME } from '@watchtower/shared';
+import { PersistAgentTelemetryInput } from '@watchtower/monitoring';
+import { AGENT_QUEUE_NAME, MONITOR_QUEUE_NAME } from '@watchtower/shared';
 import { validateEnv } from '@watchtower/validators';
+import { processAgentTelemetryJob } from './processors/agent-telemetry.processor';
 import {
   processMonitorCheckJob,
   ProcessorStats,
@@ -13,6 +15,7 @@ import {
   MonitorCheckJobPayload,
 } from './queues/monitor-queue';
 import { reconcileMonitorSchedules } from './schedulers/monitor-scheduler.service';
+import { runAgentOfflineDetectionCycle } from './services/agent-offline-detector.service';
 import { startWorkerHealthServer } from './services/worker-health.server';
 
 const logger: StructuredWorkerLogger = {
@@ -64,6 +67,7 @@ async function bootstrap(): Promise<void> {
   };
 
   let worker: Worker<MonitorCheckJobPayload> | null = null;
+  let telemetryWorker: Worker<PersistAgentTelemetryInput> | null = null;
   let isShuttingDown = false;
 
   await prisma.$connect();
@@ -94,6 +98,31 @@ async function bootstrap(): Promise<void> {
     logger.warn('bullmq_worker_error', { message: err.message });
   });
 
+  telemetryWorker = new Worker<PersistAgentTelemetryInput>(
+    AGENT_QUEUE_NAME,
+    async (job) => {
+      try {
+        return await processAgentTelemetryJob(prisma, job.data, logger, stats);
+      } catch (err) {
+        stats.jobsErrored += 1;
+        logger.error('agent_telemetry_job_failed', {
+          jobId: job.id,
+          agentId: job.data.agentId,
+          error: (err as Error).message,
+        });
+        throw err;
+      }
+    },
+    {
+      connection,
+      concurrency: config.WORKER_CONCURRENCY,
+    },
+  );
+
+  telemetryWorker.on('error', (err) => {
+    logger.warn('bullmq_telemetry_worker_error', { message: err.message });
+  });
+
   const reconciliation = await reconcileMonitorSchedules(prisma, queue);
   logger.info('worker_schedules_reconciled', { ...reconciliation });
 
@@ -108,6 +137,14 @@ async function bootstrap(): Promise<void> {
         logger.warn('worker_reconciliation_failed', { error: err.message });
       });
   }, 5 * 60 * 1000);
+
+  // Periodically scan agent heartbeats to detect offline hosts without duplicate incidents
+  const offlineScanInterval = setInterval(() => {
+    if (isShuttingDown) return;
+    void runAgentOfflineDetectionCycle(prisma, logger).catch((err: Error) => {
+      logger.warn('agent_offline_scan_failed', { error: err.message });
+    });
+  }, config.AGENT_OFFLINE_CHECK_INTERVAL_MS);
 
   const healthServer = startWorkerHealthServer({
     prisma,
@@ -129,10 +166,14 @@ async function bootstrap(): Promise<void> {
     isShuttingDown = true;
     logger.info('worker_shutting_down', { signal });
     clearInterval(reconcileInterval);
+    clearInterval(offlineScanInterval);
 
     try {
       if (worker) {
         await worker.close();
+      }
+      if (telemetryWorker) {
+        await telemetryWorker.close();
       }
       await queue.close();
       healthServer.close();

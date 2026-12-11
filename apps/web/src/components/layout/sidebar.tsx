@@ -47,7 +47,6 @@ const monitoringItems: NavItem[] = [
     title: 'Server Agents',
     href: '/agents',
     icon: Server,
-    badge: 'Phase 4',
   },
   {
     title: 'Cron Heartbeats',

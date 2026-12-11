@@ -36,6 +36,8 @@ All environment variables in WATCHTOWER are strictly validated at application st
 | `WORKER_CONCURRENCY` | Number | `10` | BullMQ worker job concurrency. |
 | `WORKER_HEALTH_HOST` | String | `127.0.0.1` | Worker health HTTP bind host. |
 | `WORKER_HEALTH_PORT` | Number | `4010` | Worker health HTTP bind port. |
+| `AGENT_OFFLINE_CHECK_INTERVAL_MS` | Number | `30000` | Worker stale-agent offline scan frequency (ms). |
+| `AGENT_MAX_PAYLOAD_BYTES` | Number | `524288` | Maximum agent telemetry ingestion payload (512 KB). |
 
 ---
 

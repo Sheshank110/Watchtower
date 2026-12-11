@@ -926,3 +926,14 @@ CREATE POLICY tenant_isolation_policy ON monitors
 - **Incident**: Added `IncidentStatus.OPEN` (default for monitor incidents), `triggerCheckId`, `startedAt`, `lastObservedAt`, and PostgreSQL partial unique index `incidents_monitor_open_unique_idx` enforcing at most one active (`OPEN`, `TRIGGERED`, `ACKNOWLEDGED`) incident per monitor.
 - **VerifiedDomain**: Added organization-scoped DNS TXT verification table (`_watchtower.<domain>`).
 
+---
+
+## 6. Phase 4 Schema Extensions (`20261211173000_phase4_agent_enums` & `20261211173001_phase4_agent_tables`)
+
+- **Agent**: Added `AgentStatus` (`PENDING`, `ERROR`, `REVOKED`), hardware metadata (`manufacturer`, `deviceModel`, `diskSummaryJson`), intervals (`heartbeatIntervalSeconds`, `metricsIntervalSeconds`, `missedHeartbeatThreshold`), allowlists (`monitoredProcesses`, `monitoredServices`), `enrolledAt`, `revokedAt`, and `(status, lastHeartbeatAt)` offline scan index.
+- **AgentEnrollmentToken**: Added `name`, `tokenPrefix`, `maxUses`, `usedCount`, `revokedAt`, `createdByUserId`, and `Organization` FK.
+- **AgentCredential**: Added dedicated credential lifecycle table (`ACTIVE`, `ROTATED`, `REVOKED`) storing SHA-256 `credentialHash` and `keyPrefix`.
+- **AgentHeartbeat**: Added agent heartbeat audit table tracking `status`, `uptimeSeconds`, `queueDepth`, and `recoveredFromOffline`.
+- **AgentMetric / ServerProcess / ServerService**: Added `(agentId, idempotencyKey)` deduplication index, nullable POSIX load averages for Windows compatibility, `capabilitiesJson`, read-only process states, and OS service capability flags, plus partial unique index `incidents_agent_open_unique_idx`.
+
+

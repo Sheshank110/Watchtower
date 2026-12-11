@@ -153,17 +153,24 @@ Requests must provide one of the following authentication mechanisms:
 }
 ```
 
-### 2.5 Server Agents & Telemetry Ingestion (`/api/v1/agents` & `/api/v1/ingest`)
+### 2.5 Server Agents & Telemetry Ingestion
 
-| Method | Endpoint | Description | Auth Required |
+| Method | Endpoint | Description | Auth / Permission |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/agents/tokens` | Generate short-lived agent enrollment token (15 min) | Admin |
-| `POST` | `/api/v1/agents/enroll` | Agent exchanges enrollment token for permanent credentials | Enrollment Token |
-| `POST` | `/api/v1/ingest/metrics` | High-frequency telemetry batch ingestion endpoint | Agent HMAC / Key |
-| `GET` | `/api/v1/agents` | List enrolled servers, online status, and resource stats | Viewer |
-| `GET` | `/api/v1/agents/:id` | Get server detail: specs, OS, processes, services | Viewer |
-| `GET` | `/api/v1/agents/:id/metrics` | Time-series metrics (CPU, RAM, Disk I/O, Network) | Viewer |
-| `DELETE` | `/api/v1/agents/:id` | De-register agent and purge configuration | Admin |
+| `POST` | `/api/v1/organizations/:organizationId/agents/enrollment-tokens` | Generate bounded/single-use agent enrollment token | `monitor:write` |
+| `GET` | `/api/v1/organizations/:organizationId/agents/enrollment-tokens` | List enrollment tokens (hashes omitted) | `monitor:read` |
+| `DELETE` | `/api/v1/organizations/:organizationId/agents/enrollment-tokens/:tokenId` | Revoke an active enrollment token | `monitor:write` |
+| `GET` | `/api/v1/organizations/:organizationId/agents` | List enrolled agents, status, hardware, and last heartbeat | `monitor:read` |
+| `GET` | `/api/v1/organizations/:organizationId/agents/:agentId` | Get agent details, latest telemetry, processes, services, credentials | `monitor:read` |
+| `GET` | `/api/v1/organizations/:organizationId/agents/:agentId/status` | Get agent liveness, heartbeat lag, and status | `monitor:read` |
+| `GET` | `/api/v1/organizations/:organizationId/agents/:agentId/metrics` | Paginated time-series metrics (CPU, RAM, Disk, Network) | `monitor:read` |
+| `PATCH` | `/api/v1/organizations/:organizationId/agents/:agentId` | Update intervals and allowed monitored processes/services | `monitor:write` |
+| `POST` | `/api/v1/organizations/:organizationId/agents/:agentId/rotate-credentials` | Rotate agent credential (old active key immediately invalidated) | `monitor:write` |
+| `POST` | `/api/v1/organizations/:organizationId/agents/:agentId/revoke` | Revoke agent and immediately invalidate all credentials | `monitor:write` |
+| `POST` | `/api/v1/agents/enroll` | Exchange enrollment token for unique agent ID + secret credential | Enrollment Token |
+| `POST` | `/api/v1/agents/heartbeat` | Submit liveness heartbeat, recover offline state, sync config | Agent Credential |
+| `POST` | `/api/v1/agents/metrics` | Idempotent telemetry batch ingestion (`202 Accepted`) | Agent Credential |
+| `POST` | `/api/v1/agents/rotate-credentials` | Self-service active agent credential rotation | Agent Credential |
 
 #### Example: Agent Ingestion Payload (`POST /api/v1/ingest/metrics`)
 ```json

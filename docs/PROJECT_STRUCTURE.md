@@ -50,6 +50,23 @@ watchtower/
 │       ├── package.json
 │       └── tsconfig.json
 │
+│   └── agent/                        # Cross-Platform Local Monitoring Agent (Win/Linux/macOS)
+│       ├── src/
+│       │   ├── authentication/       # OS-protected credential store (DPAPI/Keychain/SecretService)
+│       │   ├── cli/                  # CLI entrypoint (enroll, start, status, diagnostics, rotate)
+│       │   ├── collectors/           # Read-only CPU, RAM, Disk, Network, Process, Service, Hardware
+│       │   ├── config/               # Config loader & HTTPS endpoint policy validation
+│       │   ├── core/                 # Runner timers, backoff, signal handling
+│       │   ├── enrollment/           # Bounded enrollment handshake
+│       │   ├── heartbeat/            # Liveness heartbeat & recovery flag reporter
+│       │   ├── logging/              # Structured logger with secret/token redaction
+│       │   ├── platform/             # OS capability adapters (win32, linux, darwin)
+│       │   ├── services/             # Telemetry aggregator & offline queue drainer
+│       │   ├── storage/              # Bounded local JSONL offline queue
+│       │   └── transport/            # TLS-verified outbound HTTPS client
+│       ├── packaging/                # systemd unit & launchd plist definitions
+│       └── scripts/                  # Windows, Linux, and macOS installers/uninstallers
+│
 ├── packages/
 │   ├── monitoring/                   # Node-only SSRF Validator, Probes & State Engine
 │   │   ├── src/

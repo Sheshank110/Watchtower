@@ -124,4 +124,12 @@ export class AppConfigService {
   get allowPrivateNetworkTargets(): boolean {
     return this.config.ALLOW_PRIVATE_NETWORK_TARGETS;
   }
+
+  get agentOfflineCheckIntervalMs(): number {
+    return this.config.AGENT_OFFLINE_CHECK_INTERVAL_MS;
+  }
+
+  get agentMaxPayloadBytes(): number {
+    return this.config.AGENT_MAX_PAYLOAD_BYTES;
+  }
 }

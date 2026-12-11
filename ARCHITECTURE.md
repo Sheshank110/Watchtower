@@ -362,3 +362,11 @@ To achieve live dashboard responsiveness without polling the database repeatedly
 - Pure-Node SSRF target validation (`validateMonitorTarget`, `createPinnedLookup`) and synthetic probe engines (`http.checker.ts`, `ssl.checker.ts`, `dns.checker.ts`, `tcp.checker.ts`) live in `@watchtower/monitoring` (`packages/monitoring`) to keep browser bundles (`apps/web`) strictly free of Node networking modules while sharing validation and execution logic cleanly between `apps/api` and `apps/worker`.
 - `apps/worker` operates as a standalone BullMQ v5 process synchronized via deterministic `monitor:<id>` job schedulers and startup/periodic PostgreSQL reconciliation.
 
+---
+
+## 8. Phase 4 Implementation Notes (`apps/agent` & Stale-Agent Detection)
+
+- `apps/agent` operates strictly via outbound HTTPS requests with `X-Agent-Id` + `X-Agent-Secret` (`AgentAuthGuard` SHA-256 verification against `AgentCredential`). No listening TCP/UDP ports or remote command execution handlers exist.
+- `packages/monitoring/src/agent-telemetry.engine.ts` centralizes transactional metric persistence (`persistAgentTelemetrySample`) and atomic offline-agent incident detection (`detectAndMarkOfflineAgents`) shared between `apps/api` and `apps/worker`.
+
+

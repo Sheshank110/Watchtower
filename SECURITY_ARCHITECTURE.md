@@ -196,3 +196,10 @@ Audit log entries are append-only; application database credentials are restrict
 
 - All monitoring SSRF controls, dual-stack IPv4/IPv6 CIDR filters, pinned IP lookup enforcement, redirect hop re-validation, response byte limits, and domain ownership verification rules are implemented in `packages/monitoring/src/target-validator.ts` and documented in [docs/TARGET_VALIDATION.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/TARGET_VALIDATION.md).
 
+---
+
+## 9. Phase 4 Agent Security Controls
+
+- Machine agent enrollment, independent SHA-256 credential hashing (`AgentCredential` + `AgentAuthGuard`), DPAPI / Keychain / Secret Service local protection, strict read-only process/service allowlisting, log redaction, bounded offline buffering, and zero-RCE boundaries are documented in [docs/AGENT_SECURITY.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/AGENT_SECURITY.md) and [docs/AGENT_AUTHENTICATION.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/AGENT_AUTHENTICATION.md).
+
+

@@ -80,10 +80,19 @@ export enum HttpMethod {
 }
 
 export enum AgentStatus {
+  PENDING = 'PENDING',
   ONLINE = 'ONLINE',
   OFFLINE = 'OFFLINE',
   DEGRADED = 'DEGRADED',
+  ERROR = 'ERROR',
   SUSPENDED = 'SUSPENDED',
+  REVOKED = 'REVOKED',
+}
+
+export enum AgentCredentialStatus {
+  ACTIVE = 'ACTIVE',
+  ROTATED = 'ROTATED',
+  REVOKED = 'REVOKED',
 }
 
 export enum HeartbeatStatus {

@@ -3,10 +3,10 @@
 ## 1. Project Health & Current Phase
 
 - **Project Name**: WATCHTOWER
-- **Architecture Role**: Principal Software Architect, Senior NestJS Developer, Distributed Systems Engineer & Full-Stack TypeScript Engineer
-- **Current Active Phase**: **PHASE 3 — Core Monitoring Engine Implementation**
-- **Phase 3 Status**: **COMPLETED (Pending Stakeholder Sign-Off)**
-- **Next Phase**: **Phase 4 — Cross-Platform Local Monitoring Agent** (BLOCKED until explicit approval)
+- **Architecture Role**: Principal Software Architect, Senior Node.js Engineer, TypeScript Systems Engineer, OS Engineer & SaaS Security Engineer
+- **Current Active Phase**: **PHASE 4 — Cross-Platform Monitoring Agent Implementation**
+- **Phase 4 Status**: **COMPLETED (Pending Stakeholder Sign-Off)**
+- **Next Phase**: **Phase 5 — Advanced Monitoring (Heartbeats, SNMP, Security, IoT)** (BLOCKED until explicit approval)
 
 ---
 
@@ -18,8 +18,8 @@
 | **1** | **Foundation & Monorepo Tooling** | **COMPLETED** | **Sprint 1** | **Monorepo builds, Prisma generates, live apps verified** |
 | **2** | **Authentication, Multi-Tenancy & Access Control** | **COMPLETED** | **Sprint 2** | **Auth, Argon2id, sessions, RBAC, invitations, API keys & UI verified** |
 | **3** | **Core Monitoring Engine Implementation** | **COMPLETED** | **Sprint 3** | **HTTP/HTTPS/API/SSL/DNS/TCP probes, SSRF guards, BullMQ worker, incidents & UI verified** |
-| 4 | Cross-Platform Local Monitoring Agent | PENDING APPROVAL | Sprint 4 | Agent daemon, <1% CPU / <35MB RAM, offline WAL |
-| 5 | Advanced Monitoring (Heartbeats, SNMP, Security, IoT) | PLANNED | Sprint 5 | Cron snitches, SNMP bridge, auth log ingestion |
+| **4** | **Cross-Platform Monitoring Agent** | **COMPLETED** | **Sprint 4** | **Agent CLI/daemon, DPAPI/Keychain/SecretService creds, collectors, offline detection & UI verified** |
+| 5 | Advanced Monitoring (Heartbeats, SNMP, Security, IoT) | PENDING APPROVAL | Sprint 5 | Cron snitches, SNMP bridge, auth log ingestion |
 | 6 | Frontend Dashboard & Real-Time Visualization | PLANNED | Sprint 6 | Next.js 15, shadcn/ui, Recharts, live WebSockets |
 | 7 | Notifications, Escalation Policies & Integrations | PLANNED | Sprint 7 | Multi-channel dispatch (Slack, Discord, Email, SMS) |
 | 8 | Billing, Metering & Quota Enforcement | PLANNED | Sprint 8 | Stripe subscription tiers, checkout, quota guards |
@@ -27,36 +27,36 @@
 
 ---
 
-## 3. Phase 3 Acceptance Checklist
+## 3. Phase 4 Acceptance Checklist
 
-- [x] **1. Customers can create monitors** (`POST /api/v1/organizations/:organizationId/monitors` + `/monitors/new`)
-- [x] **2. Customer organizations remain isolated** (Enforced via `TenantGuard` + `PrismaService.forTenant` + E2E cross-tenant suite)
-- [x] **3. Website monitoring works** (`HTTP` / `HTTPS` probes verified in unit & local test server fixtures)
-- [x] **4. HTTP and HTTPS checks work** (Configurable expected status codes, timeout handling, size caps)
-- [x] **5. API endpoint checks work** (`API` GET checks verified)
-- [x] **6. SSL certificate checks work** (Chain trust, expiration, days remaining, hostname verification verified via OpenSSL/TLS fixtures)
-- [x] **7. DNS checks work** (`A`, `AAAA`, `CNAME`, `MX`, `TXT` resolution & expected record validation)
-- [x] **8. Authorized TCP checks work** (Explicit host/port TCP checks, refusal/timeout/port bounds verified)
-- [x] **9. BullMQ scheduling works** (Stable `upsertJobScheduler`/`removeJobScheduler` key deduplication & API sync)
-- [x] **10. Background workers operate independently** (`apps/worker` standalone process with startup/periodic DB reconciliation & HTTP liveness/readiness probes)
-- [x] **11. Results stored in PostgreSQL** (`MonitorCheckResult` & `SslCertificate` persisted transactionally)
-- [x] **12. Monitor health state updates correctly** (`PENDING` / `UP` / `DOWN` / `PAUSED` / `UNKNOWN` / `MAINTENANCE`)
-- [x] **13. Failure thresholds work** (Consecutive failure counter evaluated before marking `DOWN`)
-- [x] **14. Recovery thresholds work** (Consecutive successes required before transitioning back to `UP`)
-- [x] **15. Incidents are created correctly** (`OPEN` incident opened atomically with `triggerCheckId` & timeline event)
-- [x] **16. Duplicate incident creation prevented** (`FOR UPDATE` row lock + partial unique index `incidents_monitor_open_unique_idx`)
-- [x] **17. Incident resolution works** (Automatically transitions to `RESOLVED` on recovery threshold)
-- [x] **18. Customers can view check history** (`GET /monitors/:monitorId/checks` + `/monitors/:monitorId/history` page)
-- [x] **19. Monitor pause and resume work** (`POST /pause`, `POST /resume`, BullMQ sync & DB state verified)
-- [x] **20. Target validation and SSRF protections work** (Blocks loopback/private/IMDS/IPv6 ULA/embedded creds + pinned IP lookup)
-- [x] **21. RBAC and tenant isolation tests pass** (`VIEWER` blocked on mutations; cross-tenant isolated)
-- [x] **22. Existing Phase 1 & 2 functionality remains operational** (`app.e2e-spec.ts` and `phase2-auth-tenancy.e2e-spec.ts` pass)
-- [x] **23. Database migrations work** (`20261210101524_phase3_core_monitoring` & `20261210101525_phase3_tables_indexes` verified)
-- [x] **24. Automated tests pass** (Unit suites across monitoring/worker/api/web + all 3 PostgreSQL E2E suites pass)
-- [x] **25. Documentation is updated** (8 Phase 3 docs + updated architecture/database/API/security/status blueprints)
+- [x] **1. Windows support** (`win32` adapter, PowerShell install/uninstall scripts, DPAPI credential protection, live diagnostics verified on Windows)
+- [x] **2. Linux support** (`linux` systemd adapter, unit file, install/uninstall scripts, Secret Service/0600 store; verified via mocked Jest tests — live Linux CI runner pending)
+- [x] **3. macOS support** (`darwin` launchd adapter, plist, install/uninstall scripts, Keychain/0600 store; verified via mocked Jest tests — live macOS CI runner pending)
+- [x] **4. Secure agent enrollment** (Atomic bounded-use/single-use `wt_enr_...` tokens verified in E2E)
+- [x] **5. Independent agent identity** (`Agent` UUID + `AgentCredential` distinct from user sessions)
+- [x] **6. Agent credentials stored securely** (`credentialHash` SHA-256 on backend; DPAPI/Keychain/SecretService + `0600` locally)
+- [x] **7. Agent heartbeat reporting works** (`POST /api/v1/agents/heartbeat` + config sync verified)
+- [x] **8. CPU metrics collected** (`cpu.collector.ts` verified locally & in unit tests)
+- [x] **9. RAM metrics collected** (`memory.collector.ts` verified locally & in unit tests)
+- [x] **10. Disk metrics collected** (`disk.collector.ts` virtual-fs filtering & mounts verified)
+- [x] **11. Network statistics collected** (`network.collector.ts` throughput deltas & reset handling verified)
+- [x] **12. Process monitoring works** (Strict read-only allowlisted collection excluding CLI args/env vars)
+- [x] **13. System service monitoring works** (Read-only per-OS service adapter verified)
+- [x] **14. Hardware information collected appropriately** (`hardware.collector.ts` non-PII host profile)
+- [x] **15. Metrics reach Watchtower backend** (`POST /api/v1/agents/metrics` validated in E2E & HTTP fixture tests)
+- [x] **16. Metric data stored correctly** (`AgentMetric`, `ServerProcess`, `ServerService` persisted transactionally)
+- [x] **17. Offline agents detected** (`detectAndMarkOfflineAgents` creates single `OPEN` `Incident`)
+- [x] **18. Reconnected agents recover correctly** (Heartbeat transition resolves open offline incident & drains offline queue)
+- [x] **19. Agent credential rotation works** (Admin & self-rotation verified in E2E)
+- [x] **20. Agent revocation works** (`POST .../revoke` invalidates credentials immediately)
+- [x] **21. Tenant isolation enforced** (Cross-tenant & Viewer RBAC E2E tests pass)
+- [x] **22. Agent logs do not expose secrets** (`agent-logger.ts` redaction verified)
+- [x] **23. Installation and removal procedures documented** (Windows, Linux, macOS guides & scripts added)
+- [x] **24. Relevant automated tests pass** (Unit, collector, lifecycle & PostgreSQL E2E suites)
+- [x] **25. Phases 1, 2, and 3 remain operational** (All prior E2E & unit tests continue passing)
 
 ---
 
 ## 4. Phase Boundary & Stop Notice
 
-**EXECUTION HALTED**: Per Phase 3 rules, development stops here. Phase 4 (cross-platform local monitoring agents) and later phases await explicit user approval.
+**EXECUTION HALTED**: Per Phase 4 rules, implementation stops cleanly after Phase 4. Phase 5 (advanced monitoring) awaits explicit stakeholder approval.

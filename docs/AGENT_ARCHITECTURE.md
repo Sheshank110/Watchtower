@@ -238,3 +238,11 @@ Telemetry payloads are compressed and signed cryptographically:
    - `X-Agent-Id: <UUID>`
    - `X-Agent-Timestamp: 2026-11-19T14:30:00.000Z`
    - `X-Agent-Signature: <64-char hex signature>`
+
+---
+
+## 8. Phase 4 Implementation Notes
+
+- Realized in `apps/agent/` with OS capability detection (`win32`, `linux`, `darwin`), read-only process/service allowlisting, DPAPI / Keychain / Secret Service credential storage with `0600` fallback, SHA-256 server-side credential verification (`AgentAuthGuard` via `X-Agent-Id` & `X-Agent-Secret`), bounded offline JSONL buffer (`OfflineTelemetryQueue`), and background stale-agent offline detection (`detectAndMarkOfflineAgents`).
+- For detailed endpoint specs and OS install workflows, see [AGENT_API.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/AGENT_API.md), [AGENT_INSTALLATION_WINDOWS.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/AGENT_INSTALLATION_WINDOWS.md), [AGENT_INSTALLATION_LINUX.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/AGENT_INSTALLATION_LINUX.md), and [AGENT_INSTALLATION_MACOS.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/AGENT_INSTALLATION_MACOS.md).
+
