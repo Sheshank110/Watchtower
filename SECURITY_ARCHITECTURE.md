@@ -202,4 +202,14 @@ Audit log entries are append-only; application database credentials are restrict
 
 - Machine agent enrollment, independent SHA-256 credential hashing (`AgentCredential` + `AgentAuthGuard`), DPAPI / Keychain / Secret Service local protection, strict read-only process/service allowlisting, log redaction, bounded offline buffering, and zero-RCE boundaries are documented in [docs/AGENT_SECURITY.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/AGENT_SECURITY.md) and [docs/AGENT_AUTHENTICATION.md](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/AGENT_AUTHENTICATION.md).
 
+---
+
+## 10. Phase 5 Advanced Monitoring & Integration Security Controls
+
+- **At-Rest AES-256-GCM Secret Encryption**: SNMPv3 usernames/passphrases (`snmpUsernameEnc`, `snmpAuthPassEnc`, `snmpPrivPassEnc`), legacy SNMPv2c community strings, and third-party integration credentials (`credentialEnc`) are encrypted via `packages/monitoring/src/encryption.util.ts` using unique 96-bit IVs and authentication tags, and never returned in API responses or logs.
+- **SNMPv3-First Posture**: SNMPv2c is blocked unless `allowLegacySnmp: true` is explicitly confirmed; target IPs obey Watchtower SSRF protection by default.
+- **Independent Hashed Device/Application Keys**: Applications (`wt_app_...` / `X-Application-Key`) and IoT devices (`wt_iot_...` / `X-Device-Key`) authenticate with SHA-256 hashed credentials checked in constant time; MQTT topics and 128 KiB payload caps are enforced server-side.
+- **Read-Only Physical & Security Guarantees**: IP camera and physical equipment adapters collect health metadata only (zero video footage streams, zero actuator/lock/alarm commands), and detection rules generate auditable alerts without destructive auto-remediation.
+
+
 

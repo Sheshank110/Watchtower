@@ -6,15 +6,20 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   Activity,
   AlertTriangle,
+  AppWindow,
   Bell,
   Building2,
-  Clock,
+  Cpu,
   Globe,
   KeyRound,
   LogOut,
+  Network,
+  Plug,
   Radio,
   Server,
   Shield,
+  ShieldAlert,
+  Sliders,
   User,
   Users,
 } from 'lucide-react';
@@ -49,10 +54,36 @@ const monitoringItems: NavItem[] = [
     icon: Server,
   },
   {
-    title: 'Cron Heartbeats',
-    href: '/heartbeats',
-    icon: Clock,
-    badge: 'Phase 5',
+    title: 'Applications & Jobs',
+    href: '/applications',
+    icon: AppWindow,
+  },
+  {
+    title: 'Network & SNMP',
+    href: '/network-devices',
+    icon: Network,
+  },
+  {
+    title: 'IoT & Equipment',
+    href: '/iot-devices',
+    icon: Cpu,
+  },
+  {
+    title: 'Security Events',
+    href: '/security-events',
+    icon: ShieldAlert,
+    requiredPermission: Permissions.AUDIT_READ,
+  },
+  {
+    title: 'Detection Rules',
+    href: '/security-rules',
+    icon: Sliders,
+    requiredPermission: Permissions.AUDIT_READ,
+  },
+  {
+    title: 'Integrations',
+    href: '/integrations',
+    icon: Plug,
   },
   {
     title: 'Incidents',
@@ -199,10 +230,19 @@ export function AppSidebar() {
           <p className="px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
             Platform
           </p>
-          {visiblePlatformItems.map((item) => {
+          {visiblePlatformItems
+            .filter(
+              (item) =>
+                !item.requiredPermission ||
+                hasPermission(item.requiredPermission),
+            )
+            .map((item) => {
             const Icon = item.icon;
             const isActive =
               pathname === item.href ||
+              (item.href !== '/dashboard' &&
+                item.href !== '/' &&
+                pathname.startsWith(`${item.href}/`)) ||
               (item.href === '/dashboard' && pathname === '/');
             return (
               <Link

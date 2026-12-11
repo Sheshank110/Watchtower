@@ -1,5 +1,20 @@
 # WATCHTOWER — Changelog
 
+## [0.5.0] — Phase 5: Advanced Monitoring & Integration Platform
+
+### Added
+- **Database Schema & Migration (`packages/database`)**:
+  - Extended `Organization`, `Incident`, `NetworkDevice`, `IoTDevice`, `IoTTelemetry`, and `SecurityEvent`; added `Application`, `ApplicationHeartbeat`, `ApplicationJob`, `ApplicationJobExecution`, `NetworkInterface`, `NetworkMetricSample`, `SecurityDetectionRule`, `SecurityDetection`, `Integration`, and `IntegrationExecution`.
+  - Applied migration `20261211190000_phase5_advanced_monitoring`.
+- **Shared Contracts, Encryption & Engines (`@watchtower/shared`, `@watchtower/validators`, `@watchtower/monitoring`)**:
+  - Added Phase 5 enums, DTOs, constants (`X-Application-Key`, `X-Device-Key`, `watchtower-network-polls`), and Zod validators enforcing SNMPv3 defaults and authorization confirmations.
+  - Added `encryption.util.ts` (AES-256-GCM), `application-health.engine.ts`, `snmp.poller.ts` (`net-snmp` with bounded subtree walk), `security-detection.engine.ts` (7 default rules + cooldown deduplication), and `integrations.engine.ts` (HTTP vendor probe + explicit `isTestFixture` adapter).
+- **NestJS Backend & BullMQ Worker (`apps/api`, `apps/worker`)**:
+  - Implemented `ApplicationsModule`, `NetworkDevicesModule`, `SecurityMonitoringModule`, `IoTDevicesModule` (read-only), and `IntegrationsModule`.
+  - Added `network-poll.processor.ts`, `network-scheduler.service.ts`, and periodic `evaluateStaleApplicationsAndJobs` sweeps inside `apps/worker`.
+- **Frontend UI (`apps/web`)**:
+  - Added `/applications`, `/applications/[applicationId]`, `/network-devices`, `/network-devices/[deviceId]`, `/security-events`, `/security-rules`, `/iot-devices`, `/iot-devices/[deviceId]`, `/integrations`, and `/integrations/[integrationId]` wired to live backend APIs.
+
 ## [0.4.0] — Phase 4: Cross-Platform Monitoring Agent Implementation
 
 ### Added

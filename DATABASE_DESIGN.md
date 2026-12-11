@@ -936,4 +936,15 @@ CREATE POLICY tenant_isolation_policy ON monitors
 - **AgentHeartbeat**: Added agent heartbeat audit table tracking `status`, `uptimeSeconds`, `queueDepth`, and `recoveredFromOffline`.
 - **AgentMetric / ServerProcess / ServerService**: Added `(agentId, idempotencyKey)` deduplication index, nullable POSIX load averages for Windows compatibility, `capabilitiesJson`, read-only process states, and OS service capability flags, plus partial unique index `incidents_agent_open_unique_idx`.
 
+---
+
+## 7. Phase 5 Schema Extensions (`20261211190000_phase5_advanced_monitoring`)
+
+- **Application / ApplicationHeartbeat / ApplicationJob / ApplicationJobExecution**: Added push-monitored application registry (`apiKeyPrefix`, `apiKeyHash`, `environment`, `healthStatus`, `heartbeatIntervalSeconds`, `failureThreshold`), heartbeat audit stream, and background job execution tracking (`TIMED_OUT`, `MISSED`, `FAILED`, `COMPLETED`).
+- **NetworkDevice / NetworkInterface / NetworkMetricSample**: Upgraded `NetworkDevice` with `snmpPort`, `snmpSecurityLevel`, encrypted SNMPv3 credential columns (`snmpUsernameEnc`, `snmpAuthProtocol`, `snmpAuthPassEnc`, `snmpPrivProtocol`, `snmpPrivPassEnc`), `snmpCommunityEnc` for opt-in legacy v2c, normalized `NetworkInterface` IF-MIB table, and SNMP telemetry sample history.
+- **SecurityEvent / SecurityDetectionRule / SecurityDetection**: Extended `SecurityEvent` with `source`, `category` (`SecurityEventCategory`), `processingStatus`, `dedupeKey`, and added per-organization configurable threshold/window/cooldown detection rules and deduplicated detection alerts.
+- **IoTDevice / IoTTelemetry / Integration / IntegrationExecution**: Added `IoTDevice` (`deviceKeyPrefix`, `deviceSecretHash`, `category`, `protocol`, `mqttTopic`, `endpointUrl`, read-only enforcement), `IoTTelemetry`, external `Integration` (`credentialEnc`, `isTestFixture`, `healthStatus`), and `IntegrationExecution` sync/test history.
+- **Incident**: Extended nullable foreign keys (`applicationId`, `networkDeviceId`, `iotDeviceId`, `integrationId`, `securityDetectionId`) so all Phase 5 health transitions feed cleanly into the single unified multi-tenant incident lifecycle.
+
+
 

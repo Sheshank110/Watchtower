@@ -1,7 +1,14 @@
 import { Worker } from 'bullmq';
 import { prisma } from '@watchtower/database';
-import { PersistAgentTelemetryInput } from '@watchtower/monitoring';
-import { AGENT_QUEUE_NAME, MONITOR_QUEUE_NAME } from '@watchtower/shared';
+import {
+  evaluateStaleApplicationsAndJobs,
+  PersistAgentTelemetryInput,
+} from '@watchtower/monitoring';
+import {
+  AGENT_QUEUE_NAME,
+  MONITOR_QUEUE_NAME,
+  NETWORK_POLL_QUEUE_NAME,
+} from '@watchtower/shared';
 import { validateEnv } from '@watchtower/validators';
 import { processAgentTelemetryJob } from './processors/agent-telemetry.processor';
 import {
@@ -9,12 +16,18 @@ import {
   ProcessorStats,
   StructuredWorkerLogger,
 } from './processors/monitor-check.processor';
+import { processNetworkPollJob } from './processors/network-poll.processor';
 import {
   buildRedisConnectionOptions,
   createMonitorCheckQueue,
   MonitorCheckJobPayload,
 } from './queues/monitor-queue';
+import {
+  createNetworkPollQueue,
+  NetworkPollJobPayload,
+} from './queues/network-queue';
 import { reconcileMonitorSchedules } from './schedulers/monitor-scheduler.service';
+import { reconcileNetworkDeviceSchedules } from './schedulers/network-scheduler.service';
 import { runAgentOfflineDetectionCycle } from './services/agent-offline-detector.service';
 import { startWorkerHealthServer } from './services/worker-health.server';
 
@@ -58,6 +71,7 @@ async function bootstrap(): Promise<void> {
   const config = validateEnv(process.env);
   const connection = buildRedisConnectionOptions(config.REDIS_URL);
   const queue = createMonitorCheckQueue(connection);
+  const networkQueue = createNetworkPollQueue(connection);
 
   const stats: ProcessorStats = {
     jobsProcessed: 0,
@@ -68,6 +82,7 @@ async function bootstrap(): Promise<void> {
 
   let worker: Worker<MonitorCheckJobPayload> | null = null;
   let telemetryWorker: Worker<PersistAgentTelemetryInput> | null = null;
+  let networkWorker: Worker<NetworkPollJobPayload> | null = null;
   let isShuttingDown = false;
 
   await prisma.$connect();
@@ -123,26 +138,63 @@ async function bootstrap(): Promise<void> {
     logger.warn('bullmq_telemetry_worker_error', { message: err.message });
   });
 
+  networkWorker = new Worker<NetworkPollJobPayload>(
+    NETWORK_POLL_QUEUE_NAME,
+    async (job) => {
+      try {
+        return await processNetworkPollJob(prisma, config, job.data, logger, stats);
+      } catch (err) {
+        stats.jobsErrored += 1;
+        logger.error('network_poll_unhandled_error', {
+          jobId: job.id,
+          deviceId: job.data.deviceId,
+          error: (err as Error).message,
+        });
+        throw err;
+      }
+    },
+    {
+      connection,
+      concurrency: config.WORKER_CONCURRENCY,
+    },
+  );
+
+  networkWorker.on('error', (err) => {
+    logger.warn('bullmq_network_worker_error', { message: err.message });
+  });
+
   const reconciliation = await reconcileMonitorSchedules(prisma, queue);
   logger.info('worker_schedules_reconciled', { ...reconciliation });
+
+  const networkReconciliation = await reconcileNetworkDeviceSchedules(prisma, networkQueue);
+  logger.info('worker_network_schedules_reconciled', { ...networkReconciliation });
 
   // Periodically reconcile DB state with BullMQ schedulers to survive Redis restarts
   const reconcileInterval = setInterval(() => {
     if (isShuttingDown) return;
-    void reconcileMonitorSchedules(prisma, queue)
-      .then((summary) => {
-        logger.info('worker_periodic_reconciliation', { ...summary });
+    void Promise.all([
+      reconcileMonitorSchedules(prisma, queue),
+      reconcileNetworkDeviceSchedules(prisma, networkQueue),
+    ])
+      .then(([monitorSummary, netSummary]) => {
+        logger.info('worker_periodic_reconciliation', {
+          monitors: monitorSummary,
+          networkDevices: netSummary,
+        });
       })
       .catch((err: Error) => {
         logger.warn('worker_reconciliation_failed', { error: err.message });
       });
   }, 5 * 60 * 1000);
 
-  // Periodically scan agent heartbeats to detect offline hosts without duplicate incidents
+  // Periodically scan agent heartbeats + application/background-job health without duplicate incidents
   const offlineScanInterval = setInterval(() => {
     if (isShuttingDown) return;
-    void runAgentOfflineDetectionCycle(prisma, logger).catch((err: Error) => {
-      logger.warn('agent_offline_scan_failed', { error: err.message });
+    void Promise.all([
+      runAgentOfflineDetectionCycle(prisma, logger),
+      evaluateStaleApplicationsAndJobs(prisma),
+    ]).catch((err: Error) => {
+      logger.warn('periodic_health_scan_failed', { error: err.message });
     });
   }, config.AGENT_OFFLINE_CHECK_INTERVAL_MS);
 
@@ -175,7 +227,11 @@ async function bootstrap(): Promise<void> {
       if (telemetryWorker) {
         await telemetryWorker.close();
       }
+      if (networkWorker) {
+        await networkWorker.close();
+      }
       await queue.close();
+      await networkQueue.close();
       healthServer.close();
       await prisma.$disconnect();
       logger.info('worker_shutdown_complete', {});

@@ -30,6 +30,11 @@ watchtower/
 │       │   ├── config/               # AppConfigModule & AppConfigService (Zod validation)
 │       │   ├── database/             # PrismaModule & PrismaService (PostgreSQL ping)
 │       │   ├── redis/                # RedisModule & RedisService (Redis ping)
+│       │   ├── applications/         # Application heartbeat & background job APIs + ingestion
+│       │   ├── network-devices/      # Authorized SNMPv3 device & interface monitoring
+│       │   ├── security-monitoring/  # Normalized security events, detection rules & alerts
+│       │   ├── iot-devices/          # Read-only IoT, IP camera health & equipment telemetry
+│       │   ├── integrations/         # Pluggable vendor adapters & encrypted secrets
 │       │   ├── events/               # EventsGateway (WebSocket namespace /ws/telemetry)
 │       │   ├── health/               # HealthController & HealthService (liveness/readiness)
 │       │   ├── app.module.ts         # Root NestJS module
@@ -72,7 +77,12 @@ watchtower/
 │   │   ├── src/
 │   │   │   ├── checks/               # HTTP/HTTPS/API, SSL, DNS, TCP check runners
 │   │   │   ├── target-validator.ts   # Dual-stack IP/CIDR blocklist & pinned lookup
-│   │   │   └── health-state.engine.ts# Consecutive threshold & atomic incident engine
+│   │   │   ├── health-state.engine.ts# Consecutive threshold & atomic incident engine
+│   │   │   ├── encryption.util.ts    # AES-256-GCM secret protection
+│   │   │   ├── application-health.engine.ts # App heartbeats & job timeout/miss evaluator
+│   │   │   ├── snmp.poller.ts        # net-snmp SNMPv3/v2c IF-MIB & sysDescr poller
+│   │   │   ├── security-detection.engine.ts # Event redaction, sliding window & cooldown rules
+│   │   │   └── integrations.engine.ts# Vendor HTTP probe & test-fixture adapter contract
 │   │   ├── package.json
 │   │   └── tsconfig.json
 │   │

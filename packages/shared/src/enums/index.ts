@@ -125,3 +125,112 @@ export enum NotificationChannelType {
   TELEGRAM = 'TELEGRAM',
   PAGERDUTY = 'PAGERDUTY',
 }
+
+export enum ApplicationEnvironment {
+  DEVELOPMENT = 'DEVELOPMENT',
+  TESTING = 'TESTING',
+  STAGING = 'STAGING',
+  PRODUCTION = 'PRODUCTION',
+}
+
+export enum ApplicationHealthStatus {
+  PENDING = 'PENDING',
+  HEALTHY = 'HEALTHY',
+  DEGRADED = 'DEGRADED',
+  DOWN = 'DOWN',
+  UNKNOWN = 'UNKNOWN',
+}
+
+export enum JobRunStatus {
+  STARTED = 'STARTED',
+  COMPLETED = 'COMPLETED',
+  FAILED = 'FAILED',
+  MISSED = 'MISSED',
+  TIMED_OUT = 'TIMED_OUT',
+}
+
+export enum NetworkDeviceType {
+  ROUTER = 'ROUTER',
+  SWITCH = 'SWITCH',
+  FIREWALL = 'FIREWALL',
+  ACCESS_POINT = 'ACCESS_POINT',
+  SERVER = 'SERVER',
+  OTHER = 'OTHER',
+}
+
+export enum SnmpSecurityLevel {
+  NO_AUTH_NO_PRIV = 'NO_AUTH_NO_PRIV',
+  AUTH_NO_PRIV = 'AUTH_NO_PRIV',
+  AUTH_PRIV = 'AUTH_PRIV',
+}
+
+export enum SnmpAuthProtocol {
+  MD5 = 'MD5',
+  SHA = 'SHA',
+  SHA256 = 'SHA256',
+  SHA512 = 'SHA512',
+}
+
+export enum SnmpPrivProtocol {
+  DES = 'DES',
+  AES = 'AES',
+}
+
+export enum SecuritySeverity {
+  INFO = 'INFO',
+  LOW = 'LOW',
+  MEDIUM = 'MEDIUM',
+  HIGH = 'HIGH',
+  CRITICAL = 'CRITICAL',
+}
+
+export enum SecurityEventCategory {
+  AUTHENTICATION = 'AUTHENTICATION',
+  AGENT = 'AGENT',
+  APPLICATION = 'APPLICATION',
+  INTEGRATION = 'INTEGRATION',
+  ORGANIZATION = 'ORGANIZATION',
+  SERVICE = 'SERVICE',
+  NETWORK = 'NETWORK',
+}
+
+export enum SecurityEventStatus {
+  NEW = 'NEW',
+  PROCESSED = 'PROCESSED',
+  ALERTED = 'ALERTED',
+  IGNORED = 'IGNORED',
+}
+
+export enum IoTProtocol {
+  HTTPS_PUSH = 'HTTPS_PUSH',
+  MQTT = 'MQTT',
+  HTTP_POLL = 'HTTP_POLL',
+  MODBUS_TCP = 'MODBUS_TCP',
+}
+
+export enum EquipmentCategory {
+  IP_CAMERA = 'IP_CAMERA',
+  UPS_POWER = 'UPS_POWER',
+  ENV_SENSOR = 'ENV_SENSOR',
+  INDUSTRIAL = 'INDUSTRIAL',
+  SMART_DEVICE = 'SMART_DEVICE',
+  OTHER = 'OTHER',
+}
+
+export enum IntegrationCategory {
+  CLOUD = 'CLOUD',
+  SECURITY = 'SECURITY',
+  NETWORK = 'NETWORK',
+  CAMERA = 'CAMERA',
+  EQUIPMENT = 'EQUIPMENT',
+  IOT = 'IOT',
+  WEBHOOK_FIXTURE = 'WEBHOOK_FIXTURE',
+}
+
+export enum IntegrationHealthStatus {
+  UNVERIFIED = 'UNVERIFIED',
+  HEALTHY = 'HEALTHY',
+  DEGRADED = 'DEGRADED',
+  ERROR = 'ERROR',
+  DISABLED = 'DISABLED',
+}

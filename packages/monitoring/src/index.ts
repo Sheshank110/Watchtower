@@ -2,3 +2,8 @@ export * from './target-validator';
 export * from './checks';
 export * from './health-state.engine';
 export * from './agent-telemetry.engine';
+export * from './encryption.util';
+export * from './application-health.engine';
+export * from './security-detection.engine';
+export * from './snmp.poller';
+export * from './integrations.engine';

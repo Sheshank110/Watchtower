@@ -308,3 +308,36 @@ To safeguard platform stability, multi-tiered token bucket rate limiting is appl
 - **Standard Authenticated REST Endpoints**: 120 requests per minute per authenticated user.
 - **External Webhooks & Heartbeat Pings**: 300 requests per minute per unique token.
 - **HTTP 429 Response Header**: `Retry-After: <seconds>` accompanied by standardized JSON error body.
+
+---
+
+## 5. Phase 5 Advanced Monitoring & Integration Endpoints
+
+All tenant management routes require `AuthGuard`, `TenantGuard`, `PermissionsGuard` (`MONITOR_READ` / `MONITOR_WRITE` / `AUDIT_READ` / `INCIDENT_READ`), and `RateLimitGuard`.
+
+- **Applications & Background Jobs**:
+  - `POST/GET /api/v1/organizations/:organizationId/applications`
+  - `GET/DELETE /api/v1/organizations/:organizationId/applications/:applicationId`
+  - `POST /api/v1/applications/:applicationId/heartbeat` (`X-Application-Key`)
+  - `POST /api/v1/applications/:applicationId/jobs` (`X-Application-Key`)
+  - `POST /api/v1/applications/:applicationId/jobs/events` (`X-Application-Key`)
+- **Network Devices & SNMPv3**:
+  - `POST/GET /api/v1/organizations/:organizationId/network-devices`
+  - `GET/DELETE /api/v1/organizations/:organizationId/network-devices/:deviceId`
+  - `GET /api/v1/organizations/:organizationId/network-devices/:deviceId/metrics`
+  - `POST /api/v1/organizations/:organizationId/network-devices/:deviceId/poll`
+- **Security Events & Detection Rules**:
+  - `POST/GET /api/v1/organizations/:organizationId/security-events`
+  - `POST/GET /api/v1/organizations/:organizationId/security-rules`
+  - `PATCH /api/v1/organizations/:organizationId/security-rules/:ruleId`
+  - `GET /api/v1/organizations/:organizationId/security-detections`
+- **IoT & Physical Equipment (Read-Only)**:
+  - `POST/GET /api/v1/organizations/:organizationId/iot-devices`
+  - `GET/DELETE /api/v1/organizations/:organizationId/iot-devices/:deviceId`
+  - `POST /api/v1/iot-devices/:deviceId/telemetry` (`X-Device-Key`)
+- **External Integrations**:
+  - `POST/GET /api/v1/organizations/:organizationId/integrations`
+  - `GET/DELETE /api/v1/organizations/:organizationId/integrations/:integrationId`
+  - `POST /api/v1/organizations/:organizationId/integrations/:integrationId/test`
+  - `POST /api/v1/organizations/:organizationId/integrations/:integrationId/sync`
+

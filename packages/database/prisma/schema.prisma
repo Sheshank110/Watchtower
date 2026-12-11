@@ -61,9 +61,16 @@ model Organization {
   agentTokens          AgentEnrollmentToken[]
   agentCredentials     AgentCredential[]
   agentHeartbeats      AgentHeartbeat[]
+  applications         Application[]
+  applicationJobs      ApplicationJob[]
   heartbeats           HeartbeatCheck[]
   networkDevices       NetworkDevice[]
+  networkMetrics       NetworkMetricSample[]
   iotDevices           IoTDevice[]
+  securityEvents       SecurityEvent[]
+  securityRules        SecurityDetectionRule[]
+  securityDetections   SecurityDetection[]
+  integrations         Integration[]
   alertPolicies        AlertPolicy[]
   notificationChannels NotificationChannel[]
   incidents            Incident[]
@@ -712,41 +719,324 @@ model HeartbeatPing {
 }
 
 // ==========================================
-// 5. NETWORK & IOT MONITORING
+// 4B. APPLICATION & BACKGROUND JOB MONITORING
 // ==========================================
 
+enum ApplicationEnvironment {
+  DEVELOPMENT
+  TESTING
+  STAGING
+  PRODUCTION
+}
+
+enum ApplicationHealthStatus {
+  PENDING
+  HEALTHY
+  DEGRADED
+  DOWN
+  UNKNOWN
+}
+
+enum JobRunStatus {
+  STARTED
+  COMPLETED
+  FAILED
+  MISSED
+  TIMED_OUT
+}
+
+model Application {
+  id                       String                  @id @default(uuid()) @db.Uuid
+  organizationId           String                  @map("organization_id") @db.Uuid
+  name                     String                  @db.VarChar(120)
+  environment              ApplicationEnvironment  @default(PRODUCTION)
+  version                  String?                 @db.VarChar(50)
+  healthStatus             ApplicationHealthStatus @default(PENDING) @map("health_status")
+  apiKeyPrefix             String                  @map("api_key_prefix") @db.VarChar(24)
+  apiKeyHash               String                  @unique @map("api_key_hash") @db.VarChar(255)
+  heartbeatIntervalSeconds Int                     @default(60) @map("heartbeat_interval_seconds")
+  failureThreshold         Int                     @default(3) @map("failure_threshold")
+  missedHeartbeatCount     Int                     @default(0) @map("missed_heartbeat_count")
+  uptimePercent            Float                   @default(100.0) @map("uptime_percent")
+  lastHeartbeatAt          DateTime?               @map("last_heartbeat_at")
+  metadataJson             Json?                   @map("metadata_json") @db.JsonB
+  createdAt                DateTime                @default(now()) @map("created_at")
+  updatedAt                DateTime                @updatedAt @map("updated_at")
+  deletedAt                DateTime?               @map("deleted_at")
+
+  organization             Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  heartbeats               ApplicationHeartbeat[]
+  jobs                     ApplicationJob[]
+  incidents                Incident[]
+
+  @@index([organizationId, healthStatus])
+  @@index([healthStatus, lastHeartbeatAt])
+  @@map("applications")
+}
+
+model ApplicationHeartbeat {
+  id             String                  @id @default(uuid()) @db.Uuid
+  organizationId String                  @map("organization_id") @db.Uuid
+  applicationId  String                  @map("application_id") @db.Uuid
+  status         ApplicationHealthStatus
+  version        String?                 @db.VarChar(50)
+  metadataJson   Json?                   @map("metadata_json") @db.JsonB
+  ipAddress      String?                 @map("ip_address") @db.VarChar(45)
+  reportedAt     DateTime                @map("reported_at")
+  createdAt      DateTime                @default(now()) @map("created_at")
+
+  application    Application             @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, reportedAt(sort: Desc)])
+  @@index([organizationId, reportedAt(sort: Desc)])
+  @@map("application_heartbeats")
+}
+
+model ApplicationJob {
+  id                      String                    @id @default(uuid()) @db.Uuid
+  organizationId          String                    @map("organization_id") @db.Uuid
+  applicationId           String                    @map("application_id") @db.Uuid
+  jobKey                  String                    @map("job_key") @db.VarChar(120)
+  name                    String                    @db.VarChar(150)
+  category                String                    @default("background-job") @db.VarChar(60)
+  expectedIntervalSeconds Int?                      @map("expected_interval_seconds")
+  maxDurationMs           Int?                      @map("max_duration_ms")
+  failureThreshold        Int                       @default(2) @map("failure_threshold")
+  consecutiveFailures     Int                       @default(0) @map("consecutive_failures")
+  status                  JobRunStatus              @default(COMPLETED)
+  lastStartedAt           DateTime?                 @map("last_started_at")
+  lastCompletedAt         DateTime?                 @map("last_completed_at")
+  lastFailedAt            DateTime?                 @map("last_failed_at")
+  lastDurationMs          Int?                      @map("last_duration_ms")
+  createdAt               DateTime                  @default(now()) @map("created_at")
+  updatedAt               DateTime                  @updatedAt @map("updated_at")
+
+  organization            Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  application             Application               @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  executions              ApplicationJobExecution[]
+
+  @@unique([applicationId, jobKey])
+  @@index([organizationId, status])
+  @@map("application_jobs")
+}
+
+model ApplicationJobExecution {
+  id             String         @id @default(uuid()) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  jobId          String         @map("job_id") @db.Uuid
+  status         JobRunStatus
+  durationMs     Int?           @map("duration_ms")
+  errorMessage   String?        @map("error_message") @db.Text
+  metadataJson   Json?          @map("metadata_json") @db.JsonB
+  startedAt      DateTime       @default(now()) @map("started_at")
+  finishedAt     DateTime?      @map("finished_at")
+
+  job            ApplicationJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId, startedAt(sort: Desc)])
+  @@index([organizationId, startedAt(sort: Desc)])
+  @@map("application_job_executions")
+}
+
+// ==========================================
+// 5. NETWORK, SECURITY, IOT & INTEGRATIONS
+// ==========================================
+
+enum NetworkDeviceType {
+  ROUTER
+  SWITCH
+  FIREWALL
+  ACCESS_POINT
+  SERVER
+  OTHER
+}
+
+enum SnmpSecurityLevel {
+  NO_AUTH_NO_PRIV
+  AUTH_NO_PRIV
+  AUTH_PRIV
+}
+
+enum SnmpAuthProtocol {
+  MD5
+  SHA
+  SHA256
+  SHA512
+}
+
+enum SnmpPrivProtocol {
+  DES
+  AES
+}
+
+enum SecuritySeverity {
+  INFO
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum SecurityEventCategory {
+  AUTHENTICATION
+  AGENT
+  APPLICATION
+  INTEGRATION
+  ORGANIZATION
+  SERVICE
+  NETWORK
+}
+
+enum SecurityEventStatus {
+  NEW
+  PROCESSED
+  ALERTED
+  IGNORED
+}
+
+enum IoTProtocol {
+  HTTPS_PUSH
+  MQTT
+  HTTP_POLL
+  MODBUS_TCP
+}
+
+enum EquipmentCategory {
+  IP_CAMERA
+  UPS_POWER
+  ENV_SENSOR
+  INDUSTRIAL
+  SMART_DEVICE
+  OTHER
+}
+
+enum IntegrationCategory {
+  CLOUD
+  SECURITY
+  NETWORK
+  CAMERA
+  EQUIPMENT
+  IOT
+  WEBHOOK_FIXTURE
+}
+
+enum IntegrationHealthStatus {
+  UNVERIFIED
+  HEALTHY
+  DEGRADED
+  ERROR
+  DISABLED
+}
+
 model NetworkDevice {
-  id               String       @id @default(uuid()) @db.Uuid
-  organizationId   String       @map("organization_id") @db.Uuid
-  name             String       @db.VarChar(100)
-  ipAddress        String       @map("ip_address") @db.VarChar(45)
-  snmpVersion      String       @default("v2c") @map("snmp_version") @db.VarChar(10)
-  snmpCommunityEnc String?      @map("snmp_community_enc") @db.Text
-  snmpPort         Int          @default(161) @map("snmp_port")
-  isOnline         Boolean      @default(true) @map("is_online")
-  lastCheckedAt    DateTime?    @map("last_checked_at")
-  createdAt        DateTime     @default(now()) @map("created_at")
+  id                        String                @id @default(uuid()) @db.Uuid
+  organizationId            String                @map("organization_id") @db.Uuid
+  name                      String                @db.VarChar(100)
+  deviceType                NetworkDeviceType     @default(SWITCH) @map("device_type")
+  vendor                    String?               @db.VarChar(80)
+  model                     String?               @db.VarChar(80)
+  ipAddress                 String                @map("ip_address") @db.VarChar(253)
+  snmpVersion               String                @default("v3") @map("snmp_version") @db.VarChar(10)
+  snmpPort                  Int                   @default(161) @map("snmp_port")
+  snmpSecurityLevel         SnmpSecurityLevel?    @map("snmp_security_level")
+  snmpUsernameEnc           String?               @map("snmp_username_enc") @db.Text
+  snmpAuthProtocol          SnmpAuthProtocol?     @map("snmp_auth_protocol")
+  snmpAuthPassEnc           String?               @map("snmp_auth_pass_enc") @db.Text
+  snmpPrivProtocol          SnmpPrivProtocol?     @map("snmp_priv_protocol")
+  snmpPrivPassEnc           String?               @map("snmp_priv_pass_enc") @db.Text
+  snmpCommunityEnc          String?               @map("snmp_community_enc") @db.Text
+  pollIntervalSeconds       Int                   @default(60) @map("poll_interval_seconds")
+  timeoutMs                 Int                   @default(5000) @map("timeout_ms")
+  enabled                   Boolean               @default(true)
+  authorizedDeviceConfirmed Boolean               @default(true) @map("authorized_device_confirmed")
+  isOnline                  Boolean               @default(true) @map("is_online")
+  sysObjectId               String?               @map("sys_object_id") @db.VarChar(150)
+  sysUptimeSeconds          Int?                  @map("sys_uptime_seconds")
+  lastError                 String?               @map("last_error") @db.Text
+  lastCheckedAt             DateTime?             @map("last_checked_at")
+  createdAt                 DateTime              @default(now()) @map("created_at")
+  updatedAt                 DateTime              @default(now()) @updatedAt @map("updated_at")
+  deletedAt                 DateTime?             @map("deleted_at")
 
-  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization              Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  interfaces                NetworkInterface[]
+  metrics                   NetworkMetricSample[]
+  incidents                 Incident[]
 
-  @@index([organizationId])
+  @@index([organizationId, enabled])
   @@map("network_devices")
 }
 
+model NetworkInterface {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  deviceId       String        @map("device_id") @db.Uuid
+  ifIndex        Int           @map("if_index")
+  name           String        @db.VarChar(120)
+  adminStatus    String        @default("up") @map("admin_status") @db.VarChar(20)
+  operStatus     String        @default("up") @map("oper_status") @db.VarChar(20)
+  speedMbps      Int?          @map("speed_mbps")
+  inOctets       BigInt        @default(0) @map("in_octets")
+  outOctets      BigInt        @default(0) @map("out_octets")
+  inErrors       Int           @default(0) @map("in_errors")
+  outErrors      Int           @default(0) @map("out_errors")
+  inDiscards     Int           @default(0) @map("in_discards")
+  outDiscards    Int           @default(0) @map("out_discards")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  device         NetworkDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, ifIndex])
+  @@index([organizationId, deviceId])
+  @@map("network_interfaces")
+}
+
+model NetworkMetricSample {
+  id                    String        @id @default(uuid()) @db.Uuid
+  organizationId        String        @map("organization_id") @db.Uuid
+  deviceId              String        @map("device_id") @db.Uuid
+  isAvailable           Boolean       @map("is_available")
+  uptimeSeconds         Int?          @map("uptime_seconds")
+  cpuPercent            Float?        @map("cpu_percent")
+  memoryPercent         Float?        @map("memory_percent")
+  responseTimeMs        Int           @map("response_time_ms")
+  interfacesSummaryJson Json          @default("[]") @map("interfaces_summary_json") @db.JsonB
+  errorMessage          String?       @map("error_message") @db.Text
+  collectedAt           DateTime      @default(now()) @map("collected_at")
+
+  organization          Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  device                NetworkDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, collectedAt(sort: Desc)])
+  @@index([organizationId, collectedAt(sort: Desc)])
+  @@map("network_metric_samples")
+}
+
 model IoTDevice {
-  id             String         @id @default(uuid()) @db.Uuid
-  organizationId String         @map("organization_id") @db.Uuid
-  name           String         @db.VarChar(100)
-  deviceKey      String         @unique @map("device_key") @db.VarChar(64)
-  deviceType     String         @map("device_type") @db.VarChar(50)
-  isOnline       Boolean        @default(true) @map("is_online")
-  lastPingAt     DateTime?      @map("last_ping_at")
-  createdAt      DateTime       @default(now()) @map("created_at")
+  id              String            @id @default(uuid()) @db.Uuid
+  organizationId  String            @map("organization_id") @db.Uuid
+  name            String            @db.VarChar(100)
+  deviceKey       String            @unique @map("device_key") @db.VarChar(64)
+  deviceKeyPrefix String            @default("wt_iot_") @map("device_key_prefix") @db.VarChar(24)
+  deviceSecretHash String?          @unique @map("device_secret_hash") @db.VarChar(255)
+  deviceType      String            @map("device_type") @db.VarChar(50)
+  category        EquipmentCategory @default(ENV_SENSOR)
+  protocol        IoTProtocol       @default(HTTPS_PUSH)
+  mqttTopic       String?           @map("mqtt_topic") @db.VarChar(255)
+  endpointUrl     String?           @map("endpoint_url") @db.Text
+  credentialEnc   String?           @map("credential_enc") @db.Text
+  isOnline        Boolean           @default(false) @map("is_online")
+  metadataJson    Json?             @map("metadata_json") @db.JsonB
+  lastPingAt      DateTime?         @map("last_ping_at")
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @default(now()) @updatedAt @map("updated_at")
+  deletedAt       DateTime?         @map("deleted_at")
 
-  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  telemetry      IoTTelemetry[]
+  organization    Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  telemetry       IoTTelemetry[]
+  incidents       Incident[]
 
-  @@index([organizationId])
+  @@index([organizationId, category])
   @@map("iot_devices")
 }
 
@@ -755,30 +1045,132 @@ model IoTTelemetry {
   organizationId String    @map("organization_id") @db.Uuid
   deviceId       String    @map("device_id") @db.Uuid
   metricsJson    Json      @map("metrics_json") @db.JsonB
+  collectedAt    DateTime  @default(now()) @map("collected_at")
   createdAt      DateTime  @default(now()) @map("created_at")
 
   device         IoTDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
 
-  @@index([deviceId, createdAt(sort: Desc)])
+  @@index([deviceId, collectedAt(sort: Desc)])
+  @@index([organizationId, collectedAt(sort: Desc)])
   @@map("iot_telemetry")
 }
 
 model SecurityEvent {
-  id             String   @id @default(uuid()) @db.Uuid
-  organizationId String   @map("organization_id") @db.Uuid
-  agentId        String?  @map("agent_id") @db.Uuid
-  eventType      String   @map("event_type") @db.VarChar(100)
-  severity       String   @db.VarChar(20)
-  rawMessage     String   @map("raw_message") @db.Text
-  sourceIp       String?  @map("source_ip") @db.VarChar(45)
-  metadata       Json?    @db.JsonB
-  createdAt      DateTime @default(now()) @map("created_at")
+  id               String                @id @default(uuid()) @db.Uuid
+  organizationId   String                @map("organization_id") @db.Uuid
+  agentId          String?               @map("agent_id") @db.Uuid
+  relatedUserId    String?               @map("related_user_id") @db.Uuid
+  source           String                @default("watchtower") @db.VarChar(80)
+  category         SecurityEventCategory @default(AUTHENTICATION)
+  eventType        String                @map("event_type") @db.VarChar(100)
+  severity         String                @db.VarChar(20)
+  rawMessage       String                @map("raw_message") @db.Text
+  sourceIp         String?               @map("source_ip") @db.VarChar(45)
+  processingStatus SecurityEventStatus   @default(PROCESSED) @map("processing_status")
+  dedupeKey        String?               @map("dedupe_key") @db.VarChar(128)
+  metadata         Json?                 @db.JsonB
+  occurredAt       DateTime              @default(now()) @map("occurred_at")
+  createdAt        DateTime              @default(now()) @map("created_at")
 
-  agent          Agent?   @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  organization     Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  agent            Agent?                @relation(fields: [agentId], references: [id], onDelete: SetNull)
 
-  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([organizationId, occurredAt(sort: Desc)])
+  @@index([organizationId, category, occurredAt(sort: Desc)])
   @@index([eventType])
   @@map("security_events")
+}
+
+model SecurityDetectionRule {
+  id              String                @id @default(uuid()) @db.Uuid
+  organizationId  String                @map("organization_id") @db.Uuid
+  ruleKey         String                @map("rule_key") @db.VarChar(100)
+  name            String                @db.VarChar(120)
+  description     String                @db.Text
+  enabled         Boolean               @default(true)
+  category        SecurityEventCategory
+  severity        SecuritySeverity      @default(HIGH)
+  threshold       Int                   @default(5)
+  windowSeconds   Int                   @default(300) @map("window_seconds")
+  cooldownSeconds Int                   @default(900) @map("cooldown_seconds")
+  conditionsJson  Json                  @default("{}") @map("conditions_json") @db.JsonB
+  lastTriggeredAt DateTime?             @map("last_triggered_at")
+  createdAt       DateTime              @default(now()) @map("created_at")
+  updatedAt       DateTime              @updatedAt @map("updated_at")
+
+  organization    Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  detections      SecurityDetection[]
+
+  @@unique([organizationId, ruleKey])
+  @@index([organizationId, enabled])
+  @@map("security_detection_rules")
+}
+
+model SecurityDetection {
+  id             String                @id @default(uuid()) @db.Uuid
+  organizationId String                @map("organization_id") @db.Uuid
+  ruleId         String                @map("rule_id") @db.Uuid
+  title          String                @db.VarChar(255)
+  severity       SecuritySeverity      @default(HIGH)
+  status         IncidentStatus        @default(OPEN)
+  eventCount     Int                   @default(1) @map("event_count")
+  lastEventAt    DateTime              @default(now()) @map("last_event_at")
+  cooldownUntil  DateTime              @map("cooldown_until")
+  resolvedAt     DateTime?             @map("resolved_at")
+  metadataJson   Json?                 @map("metadata_json") @db.JsonB
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  rule           SecurityDetectionRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  incidents      Incident[]
+
+  @@index([organizationId, status])
+  @@index([ruleId, status])
+  @@map("security_detections")
+}
+
+model Integration {
+  id            String                  @id @default(uuid()) @db.Uuid
+  organizationId String                 @map("organization_id") @db.Uuid
+  vendor        String                  @db.VarChar(80)
+  name          String                  @db.VarChar(120)
+  category      IntegrationCategory
+  authMethod    String                  @default("NONE") @map("auth_method") @db.VarChar(32)
+  configJson    Json                    @default("{}") @map("config_json") @db.JsonB
+  credentialEnc String?                 @map("credential_enc") @db.Text
+  enabled       Boolean                 @default(true)
+  isTestFixture Boolean                 @default(false) @map("is_test_fixture")
+  healthStatus  IntegrationHealthStatus @default(UNVERIFIED) @map("health_status")
+  lastSyncAt    DateTime?               @map("last_sync_at")
+  lastError     String?                 @map("last_error") @db.Text
+  createdAt     DateTime                @default(now()) @map("created_at")
+  updatedAt     DateTime                @updatedAt @map("updated_at")
+  deletedAt     DateTime?               @map("deleted_at")
+
+  organization  Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  executions    IntegrationExecution[]
+  incidents     Incident[]
+
+  @@index([organizationId, category])
+  @@map("integrations")
+}
+
+model IntegrationExecution {
+  id             String      @id @default(uuid()) @db.Uuid
+  organizationId String      @map("organization_id") @db.Uuid
+  integrationId  String      @map("integration_id") @db.Uuid
+  action         String      @db.VarChar(40)
+  status         String      @db.VarChar(30)
+  durationMs     Int         @map("duration_ms")
+  summary        String?     @db.Text
+  errorMessage   String?     @map("error_message") @db.Text
+  executedAt     DateTime    @default(now()) @map("executed_at")
+
+  integration    Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  @@index([integrationId, executedAt(sort: Desc)])
+  @@map("integration_executions")
 }
 
 // ==========================================
@@ -874,35 +1266,47 @@ model NotificationChannel {
 }
 
 model Incident {
-  id               String           @id @default(uuid()) @db.Uuid
-  organizationId   String           @map("organization_id") @db.Uuid
-  monitorId        String?          @map("monitor_id") @db.Uuid
-  agentId          String?          @map("agent_id") @db.Uuid
-  heartbeatId      String?          @map("heartbeat_id") @db.Uuid
-  triggerCheckId   String?          @map("trigger_check_id") @db.Uuid
-  title            String           @db.VarChar(255)
-  severity         IncidentSeverity @default(ERROR)
-  status           IncidentStatus   @default(OPEN)
-  rootCauseSummary String?          @map("root_cause_summary") @db.Text
-  startedAt        DateTime         @default(now()) @map("started_at")
-  lastObservedAt   DateTime         @default(now()) @map("last_observed_at")
-  acknowledgedAt   DateTime?        @map("acknowledged_at")
-  acknowledgedById String?          @map("acknowledged_by_id") @db.Uuid
-  resolvedAt       DateTime?        @map("resolved_at")
-  resolvedById     String?          @map("resolved_by_id") @db.Uuid
-  createdAt        DateTime         @default(now()) @map("created_at")
-  updatedAt        DateTime         @updatedAt @map("updated_at")
+  id                  String             @id @default(uuid()) @db.Uuid
+  organizationId      String             @map("organization_id") @db.Uuid
+  monitorId           String?            @map("monitor_id") @db.Uuid
+  agentId             String?            @map("agent_id") @db.Uuid
+  heartbeatId         String?            @map("heartbeat_id") @db.Uuid
+  applicationId       String?            @map("application_id") @db.Uuid
+  networkDeviceId     String?            @map("network_device_id") @db.Uuid
+  iotDeviceId         String?            @map("iot_device_id") @db.Uuid
+  integrationId       String?            @map("integration_id") @db.Uuid
+  securityDetectionId String?            @map("security_detection_id") @db.Uuid
+  triggerCheckId      String?            @map("trigger_check_id") @db.Uuid
+  title               String             @db.VarChar(255)
+  severity            IncidentSeverity   @default(ERROR)
+  status              IncidentStatus     @default(OPEN)
+  rootCauseSummary    String?            @map("root_cause_summary") @db.Text
+  startedAt           DateTime           @default(now()) @map("started_at")
+  lastObservedAt      DateTime           @default(now()) @map("last_observed_at")
+  acknowledgedAt      DateTime?          @map("acknowledged_at")
+  acknowledgedById    String?            @map("acknowledged_by_id") @db.Uuid
+  resolvedAt          DateTime?          @map("resolved_at")
+  resolvedById        String?            @map("resolved_by_id") @db.Uuid
+  createdAt           DateTime           @default(now()) @map("created_at")
+  updatedAt           DateTime           @updatedAt @map("updated_at")
 
-  organization     Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  monitor          Monitor?         @relation(fields: [monitorId], references: [id], onDelete: SetNull)
-  agent            Agent?           @relation(fields: [agentId], references: [id], onDelete: SetNull)
-  heartbeat        HeartbeatCheck?  @relation(fields: [heartbeatId], references: [id], onDelete: SetNull)
-  events           IncidentEvent[]
+  organization        Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  monitor             Monitor?           @relation(fields: [monitorId], references: [id], onDelete: SetNull)
+  agent               Agent?             @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  heartbeat           HeartbeatCheck?    @relation(fields: [heartbeatId], references: [id], onDelete: SetNull)
+  application         Application?       @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  networkDevice       NetworkDevice?     @relation(fields: [networkDeviceId], references: [id], onDelete: SetNull)
+  iotDevice           IoTDevice?         @relation(fields: [iotDeviceId], references: [id], onDelete: SetNull)
+  integration         Integration?       @relation(fields: [integrationId], references: [id], onDelete: SetNull)
+  securityDetection   SecurityDetection? @relation(fields: [securityDetectionId], references: [id], onDelete: SetNull)
+  events              IncidentEvent[]
 
   @@index([organizationId, status])
   @@index([monitorId, status])
   @@index([monitorId, createdAt(sort: Desc)])
   @@index([agentId, createdAt(sort: Desc)])
+  @@index([applicationId, status])
+  @@index([networkDeviceId, status])
   @@map("incidents")
 }
 

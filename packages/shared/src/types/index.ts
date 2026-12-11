@@ -1,14 +1,28 @@
 import {
   AgentCredentialStatus,
   AgentStatus,
+  ApplicationEnvironment,
+  ApplicationHealthStatus,
   CheckOutcome,
   DnsRecordType,
   DomainVerificationStatus,
+  EquipmentCategory,
   IncidentSeverity,
   IncidentStatus,
+  IntegrationCategory,
+  IntegrationHealthStatus,
   InvitationStatus,
+  IoTProtocol,
+  JobRunStatus,
   MonitorStatus,
   MonitorType,
+  NetworkDeviceType,
+  SecurityEventCategory,
+  SecurityEventStatus,
+  SecuritySeverity,
+  SnmpAuthProtocol,
+  SnmpPrivProtocol,
+  SnmpSecurityLevel,
   SubscriptionTier,
   UserRole,
 } from '../enums';
@@ -418,6 +432,212 @@ export interface AgentHeartbeatResponseDto {
     monitoredProcesses: string[];
     monitoredServices: string[];
   };
+}
+
+export interface ApplicationDto {
+  id: string;
+  organizationId: string;
+  name: string;
+  environment: ApplicationEnvironment;
+  version: string | null;
+  healthStatus: ApplicationHealthStatus;
+  apiKeyPrefix: string;
+  heartbeatIntervalSeconds: number;
+  failureThreshold: number;
+  missedHeartbeatCount: number;
+  uptimePercent: number;
+  lastHeartbeatAt: string | null;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreatedApplicationDto {
+  application: ApplicationDto;
+  rawApiKey: string;
+}
+
+export interface ApplicationJobDto {
+  id: string;
+  organizationId: string;
+  applicationId: string;
+  jobKey: string;
+  name: string;
+  category: string;
+  expectedIntervalSeconds: number | null;
+  maxDurationMs: number | null;
+  failureThreshold: number;
+  consecutiveFailures: number;
+  status: JobRunStatus;
+  lastStartedAt: string | null;
+  lastCompletedAt: string | null;
+  lastFailedAt: string | null;
+  lastDurationMs: number | null;
+  createdAt: string;
+}
+
+export interface ApplicationJobExecutionDto {
+  id: string;
+  jobId: string;
+  status: JobRunStatus;
+  durationMs: number | null;
+  errorMessage: string | null;
+  metadata: Record<string, unknown> | null;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+export interface NetworkInterfaceDto {
+  id: string;
+  deviceId: string;
+  ifIndex: number;
+  name: string;
+  adminStatus: string;
+  operStatus: string;
+  speedMbps: number | null;
+  inOctets: string;
+  outOctets: string;
+  inErrors: number;
+  outErrors: number;
+  inDiscards: number;
+  outDiscards: number;
+  updatedAt: string;
+}
+
+export interface NetworkDeviceDto {
+  id: string;
+  organizationId: string;
+  name: string;
+  deviceType: NetworkDeviceType;
+  vendor: string | null;
+  model: string | null;
+  ipAddress: string;
+  snmpVersion: string;
+  snmpPort: number;
+  snmpSecurityLevel: SnmpSecurityLevel | null;
+  snmpAuthProtocol: SnmpAuthProtocol | null;
+  snmpPrivProtocol: SnmpPrivProtocol | null;
+  pollIntervalSeconds: number;
+  timeoutMs: number;
+  enabled: boolean;
+  isOnline: boolean;
+  sysObjectId: string | null;
+  sysUptimeSeconds: number | null;
+  lastError: string | null;
+  lastCheckedAt: string | null;
+  createdAt: string;
+  interfaces?: NetworkInterfaceDto[];
+}
+
+export interface NetworkMetricSampleDto {
+  id: string;
+  deviceId: string;
+  isAvailable: boolean;
+  uptimeSeconds: number | null;
+  cpuPercent: number | null;
+  memoryPercent: number | null;
+  responseTimeMs: number;
+  interfacesSummary: Array<Record<string, unknown>>;
+  errorMessage: string | null;
+  collectedAt: string;
+}
+
+export interface SecurityEventDto {
+  id: string;
+  organizationId: string;
+  agentId: string | null;
+  relatedUserId: string | null;
+  source: string;
+  category: SecurityEventCategory;
+  eventType: string;
+  severity: SecuritySeverity;
+  description: string;
+  sourceIp: string | null;
+  processingStatus: SecurityEventStatus;
+  metadata: Record<string, unknown> | null;
+  occurredAt: string;
+  createdAt: string;
+}
+
+export interface SecurityDetectionRuleDto {
+  id: string;
+  organizationId: string;
+  ruleKey: string;
+  name: string;
+  description: string;
+  enabled: boolean;
+  category: SecurityEventCategory;
+  severity: SecuritySeverity;
+  threshold: number;
+  windowSeconds: number;
+  cooldownSeconds: number;
+  conditions: Record<string, unknown>;
+  lastTriggeredAt: string | null;
+  createdAt: string;
+}
+
+export interface SecurityDetectionDto {
+  id: string;
+  organizationId: string;
+  ruleId: string;
+  ruleName?: string;
+  title: string;
+  severity: SecuritySeverity;
+  status: IncidentStatus;
+  eventCount: number;
+  lastEventAt: string;
+  resolvedAt: string | null;
+  createdAt: string;
+}
+
+export interface IoTDeviceDto {
+  id: string;
+  organizationId: string;
+  name: string;
+  deviceType: string;
+  category: EquipmentCategory;
+  protocol: IoTProtocol;
+  mqttTopic: string | null;
+  endpointUrl: string | null;
+  deviceKeyPrefix: string;
+  isOnline: boolean;
+  lastPingAt: string | null;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+  latestTelemetry?: Array<Record<string, unknown>>;
+}
+
+export interface CreatedIoTDeviceDto {
+  device: IoTDeviceDto;
+  rawDeviceKey: string;
+}
+
+export interface IntegrationDto {
+  id: string;
+  organizationId: string;
+  vendor: string;
+  name: string;
+  category: IntegrationCategory;
+  authMethod: string;
+  enabled: boolean;
+  isTestFixture: boolean;
+  healthStatus: IntegrationHealthStatus;
+  config: Record<string, unknown>;
+  lastSyncAt: string | null;
+  lastError: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IntegrationExecutionDto {
+  id: string;
+  integrationId: string;
+  action: string;
+  status: string;
+  durationMs: number;
+  summary: string | null;
+  errorMessage: string | null;
+  executedAt: string;
 }
 
 export interface IncidentDto {

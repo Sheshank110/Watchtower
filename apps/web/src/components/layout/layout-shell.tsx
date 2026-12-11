@@ -30,7 +30,13 @@ export function LayoutShell({ children }: { children: React.ReactNode }) {
     pathname.startsWith('/settings') ||
     pathname.startsWith('/monitors') ||
     pathname.startsWith('/incidents') ||
-    pathname.startsWith('/agents');
+    pathname.startsWith('/agents') ||
+    pathname.startsWith('/applications') ||
+    pathname.startsWith('/network-devices') ||
+    pathname.startsWith('/security-events') ||
+    pathname.startsWith('/security-rules') ||
+    pathname.startsWith('/iot-devices') ||
+    pathname.startsWith('/integrations');
 
   React.useEffect(() => {
     if (!isLoading && isProtectedRoute && !isAuthenticated) {

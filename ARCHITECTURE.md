@@ -369,4 +369,14 @@ To achieve live dashboard responsiveness without polling the database repeatedly
 - `apps/agent` operates strictly via outbound HTTPS requests with `X-Agent-Id` + `X-Agent-Secret` (`AgentAuthGuard` SHA-256 verification against `AgentCredential`). No listening TCP/UDP ports or remote command execution handlers exist.
 - `packages/monitoring/src/agent-telemetry.engine.ts` centralizes transactional metric persistence (`persistAgentTelemetrySample`) and atomic offline-agent incident detection (`detectAndMarkOfflineAgents`) shared between `apps/api` and `apps/worker`.
 
+---
+
+## 9. Phase 5 Implementation Notes (Advanced Monitoring & Integrations)
+
+- **Applications & Background Jobs (`ApplicationsModule`, `application-health.engine.ts`)**: Push-based `wt_app_...` ingestion (`POST /api/v1/applications/:applicationId/heartbeat`, `/jobs`, `/jobs/events`) paired with periodic worker evaluation (`evaluateStaleApplicationsAndJobs`) for missed heartbeats, missed cron windows, and `maxDurationMs` overruns.
+- **Network & SNMPv3 (`NetworkDevicesModule`, `snmp.poller.ts`, `network-poll.processor.ts`)**: `net-snmp` polling defaulting to SNMPv3 `authPriv` (AES-256-GCM encrypted credentials via `encryption.util.ts`), bounded subtree walks, BullMQ `watchtower-network-polls` scheduling, and SSRF validation.
+- **Security Event Ingestion & Rules (`SecurityMonitoringModule`, `security-detection.engine.ts`)**: Normalized, secret-redacted multi-tenant event stream evaluating 7 default + custom threshold/window/cooldown detection rules (`SecurityDetection` + linked `Incident`).
+- **IoT, IP Camera Health & External Integrations (`IoTDevicesModule`, `IntegrationsModule`, `integrations.engine.ts`)**: Strictly read-only health/sensor ingestion (`X-Device-Key` + MQTT topic isolation + 128 KiB payload limit, zero video footage, zero actuator control) and pluggable external vendor adapters (`httpVendorHealthAdapter` + explicitly marked `isTestFixture` adapter).
+
+
 

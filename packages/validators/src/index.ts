@@ -6,3 +6,4 @@ export * from './organization.validator';
 export * from './api-key.validator';
 export * from './monitor.validator';
 export * from './agent.validator';
+export * from './advanced.validator';
