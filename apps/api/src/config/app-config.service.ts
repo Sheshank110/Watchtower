@@ -137,6 +137,30 @@ export class AppConfigService {
     return this.config.PAYMENT_PROVIDER;
   }
 
+  get allowSandboxPayments(): boolean {
+    return this.config.ALLOW_SANDBOX_PAYMENTS;
+  }
+
+  get enableSwagger(): boolean {
+    return this.config.ENABLE_SWAGGER;
+  }
+
+  get metricsAuthToken(): string {
+    return this.config.METRICS_AUTH_TOKEN;
+  }
+
+  get maxRequestBodyBytes(): number {
+    return this.config.MAX_REQUEST_BODY_BYTES;
+  }
+
+  get dataRetentionCheckDays(): number {
+    return this.config.DATA_RETENTION_CHECK_DAYS;
+  }
+
+  get dataRetentionAuditDays(): number {
+    return this.config.DATA_RETENTION_AUDIT_DAYS;
+  }
+
   get stripeWebhookSecret(): string {
     return this.config.STRIPE_WEBHOOK_SECRET;
   }

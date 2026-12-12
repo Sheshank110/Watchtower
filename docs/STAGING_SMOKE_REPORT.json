@@ -1,0 +1,22 @@
+{
+  "executedAt": "2026-12-12T16:44:29.973Z",
+  "mode": "Local simulated staging (Embedded PostgreSQL 18.7 + compiled API + compiled Worker + built Next.js server; Redis offline fallback)",
+  "checks": {
+    "webStatus": 200,
+    "webHasCspHeader": true,
+    "webHasXFrameOptions": "DENY",
+    "apiReadinessStatus": 200,
+    "apiHasRequestId": true,
+    "apiHasNoSniff": "nosniff",
+    "workerHealthStatus": 200,
+    "metricsTokenEnforced401": true,
+    "prometheusScrapeOk": true,
+    "selfMonitorOutput": [
+      "[self-monitor] api-liveness: OK (200)",
+      "[self-monitor] api-readiness: OK (200)",
+      "[self-monitor] web-frontend: OK (200)",
+      "[self-monitor] worker-health: OK (200)",
+      "[self-monitor] api-metrics: OK (200)"
+    ]
+  }
+}

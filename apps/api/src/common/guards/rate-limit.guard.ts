@@ -13,6 +13,8 @@ import { AppConfigService } from '../../config/app-config.service';
 import { RedisService } from '../../redis/redis.service';
 import { RATE_LIMIT_KEY, RateLimitOptions } from '../decorators/security.decorator';
 
+const MAX_MEMORY_ENTRIES = 10_000;
+
 @Injectable()
 export class RateLimitGuard implements CanActivate {
   private readonly logger = new Logger(RateLimitGuard.name);
@@ -81,6 +83,14 @@ export class RateLimitGuard implements CanActivate {
 
     // In-memory fallback for environments where Redis is disconnected
     const now = Date.now();
+    if (this.memoryStore.size >= MAX_MEMORY_ENTRIES) {
+      for (const [k, entry] of this.memoryStore.entries()) {
+        if (entry.resetAt <= now || this.memoryStore.size >= MAX_MEMORY_ENTRIES) {
+          this.memoryStore.delete(k);
+          if (this.memoryStore.size < MAX_MEMORY_ENTRIES * 0.8) break;
+        }
+      }
+    }
     const existing = this.memoryStore.get(key);
     if (!existing || existing.resetAt <= now) {
       const resetAt = now + ttlSeconds * 1000;

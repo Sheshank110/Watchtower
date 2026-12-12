@@ -22,6 +22,7 @@ import {
   CurrentUser,
   TenantContext,
 } from '../common/decorators/auth-context.decorator';
+import { RateLimitGuard } from '../common/guards/rate-limit.guard';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { TenantGuard } from '../memberships/tenant.guard';
 import { RequirePermissions } from '../permissions/permissions.decorator';
@@ -31,7 +32,7 @@ import { ApiKeysService } from './api-keys.service';
 @ApiTags('API Keys')
 @ApiBearerAuth('JWT-auth')
 @Controller('organizations/:organizationId/api-keys')
-@UseGuards(AuthGuard, TenantGuard, PermissionsGuard)
+@UseGuards(AuthGuard, TenantGuard, PermissionsGuard, RateLimitGuard)
 export class ApiKeysController {
   constructor(private readonly apiKeysService: ApiKeysService) {}
 

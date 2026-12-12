@@ -30,7 +30,7 @@ export class DashboardController {
     @Headers(ORGANIZATION_HEADER_NAME) headerOrgId: string | undefined,
     @Query('organizationId') queryOrgId: string | undefined,
   ) {
-    return this.dashboardService.getOverview(user.id, queryOrgId || headerOrgId);
+    return this.dashboardService.getOverview(user, queryOrgId || headerOrgId);
   }
 
   @Get('health')
@@ -41,7 +41,7 @@ export class DashboardController {
     @Headers(ORGANIZATION_HEADER_NAME) headerOrgId: string | undefined,
     @Query('organizationId') queryOrgId: string | undefined,
   ) {
-    return this.dashboardService.getHealthSummary(user.id, queryOrgId || headerOrgId);
+    return this.dashboardService.getHealthSummary(user, queryOrgId || headerOrgId);
   }
 
   @Get('activity')
@@ -52,6 +52,6 @@ export class DashboardController {
     @Headers(ORGANIZATION_HEADER_NAME) headerOrgId: string | undefined,
     @Query('organizationId') queryOrgId: string | undefined,
   ) {
-    return this.dashboardService.getRecentActivity(user.id, queryOrgId || headerOrgId);
+    return this.dashboardService.getRecentActivity(user, queryOrgId || headerOrgId);
   }
 }

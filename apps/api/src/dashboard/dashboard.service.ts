@@ -7,7 +7,8 @@ import {
   SubscriptionTier,
   SubscriptionStatus,
 } from '@watchtower/database';
-import { DashboardOverviewDto, ErrorCodes } from '@watchtower/shared';
+import { DashboardOverviewDto, ErrorCodes, Permissions } from '@watchtower/shared';
+import { AuthenticatedPrincipal } from '../common/decorators/auth-context.decorator';
 import { EntitlementsService } from '../billing/entitlements.service';
 import { PrismaService } from '../database/prisma.service';
 
@@ -19,9 +20,39 @@ export class DashboardService {
   ) {}
 
   async resolveAuthorizedOrgId(
-    userId: string,
+    principalOrUserId: AuthenticatedPrincipal | string,
     requestedOrgId?: string,
   ): Promise<string> {
+    if (typeof principalOrUserId !== 'string' && principalOrUserId.authType === 'api_key') {
+      const apiKeyOrgId = principalOrUserId.apiKeyOrganizationId;
+      if (!apiKeyOrgId) {
+        throw new ForbiddenException({
+          code: ErrorCodes.FORBIDDEN,
+          message: 'API key is missing organization scope.',
+        });
+      }
+      if (requestedOrgId && requestedOrgId !== apiKeyOrgId) {
+        throw new ForbiddenException({
+          code: ErrorCodes.TENANT_MISMATCH,
+          message: 'API key is not authorized for the requested organization.',
+        });
+      }
+      const scopes = principalOrUserId.apiKeyScopes ?? [];
+      if (
+        !scopes.includes(Permissions.ORG_READ) &&
+        !scopes.includes(Permissions.MONITOR_READ)
+      ) {
+        throw new ForbiddenException({
+          code: ErrorCodes.FORBIDDEN,
+          message: 'API key lacks org:read or monitor:read permission for dashboard access.',
+        });
+      }
+      return apiKeyOrgId;
+    }
+
+    const userId =
+      typeof principalOrUserId === 'string' ? principalOrUserId : principalOrUserId.id;
+
     if (requestedOrgId) {
       const member = await this.prisma.organizationMember.findUnique({
         where: {
@@ -55,10 +86,10 @@ export class DashboardService {
   }
 
   async getOverview(
-    userId: string,
+    principal: AuthenticatedPrincipal | string,
     requestedOrgId?: string,
   ): Promise<DashboardOverviewDto> {
-    const organizationId = await this.resolveAuthorizedOrgId(userId, requestedOrgId);
+    const organizationId = await this.resolveAuthorizedOrgId(principal, requestedOrgId);
     const { subscription, usage } =
       await this.entitlements.getUsageSnapshot(organizationId);
 
@@ -137,7 +168,14 @@ export class DashboardService {
         where: {
           organizationId,
           isRead: false,
-          OR: [{ userId }, { userId: null }],
+          ...(typeof principal !== 'string' && principal.authType === 'api_key'
+            ? { userId: null }
+            : {
+                OR: [
+                  { userId: typeof principal === 'string' ? principal : principal.id },
+                  { userId: null },
+                ],
+              }),
         },
       }),
     ]);
@@ -175,8 +213,11 @@ export class DashboardService {
     };
   }
 
-  async getHealthSummary(userId: string, requestedOrgId?: string) {
-    const organizationId = await this.resolveAuthorizedOrgId(userId, requestedOrgId);
+  async getHealthSummary(
+    principal: AuthenticatedPrincipal | string,
+    requestedOrgId?: string,
+  ) {
+    const organizationId = await this.resolveAuthorizedOrgId(principal, requestedOrgId);
     const since24h = new Date(Date.now() - 24 * 3600 * 1000);
 
     const [
@@ -288,8 +329,11 @@ export class DashboardService {
     };
   }
 
-  async getRecentActivity(userId: string, requestedOrgId?: string) {
-    const organizationId = await this.resolveAuthorizedOrgId(userId, requestedOrgId);
+  async getRecentActivity(
+    principal: AuthenticatedPrincipal | string,
+    requestedOrgId?: string,
+  ) {
+    const organizationId = await this.resolveAuthorizedOrgId(principal, requestedOrgId);
 
     const [recentIncidents, recentChecks, recentAudits] = await Promise.all([
       this.prisma.incident.findMany({

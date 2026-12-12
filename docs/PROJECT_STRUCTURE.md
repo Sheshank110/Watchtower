@@ -133,12 +133,19 @@ watchtower/
 │       └── package.json
 │
 ├── infrastructure/                   # Docker & Orchestration
+│   ├── caddy/
+│   │   └── Caddyfile                 # Configurable domain TLS & security headers reverse proxy
 │   ├── docker/
-│   │   ├── Dockerfile.web            # Multi-stage production Dockerfile for Next.js
-│   │   └── Dockerfile.api            # Multi-stage production Dockerfile for NestJS
+│   │   ├── Dockerfile.web            # Multi-stage production Dockerfile for Next.js (standalone + HEALTHCHECK)
+│   │   ├── Dockerfile.api            # Multi-stage production Dockerfile for NestJS (HEALTHCHECK)
+│   │   └── Dockerfile.worker         # Multi-stage production Dockerfile for BullMQ Worker (HEALTHCHECK)
 │   └── compose/
-│       ├── docker-compose.yml        # Full production stack (Caddy, Web, API, DB, Redis)
+│       ├── docker-compose.yml        # Hardened production stack (Caddy, Web, API, Worker, DB, Redis)
 │       └── docker-compose.dev.yml    # Development stack (PostgreSQL 16 + Redis 7)
+
+├── .github/workflows/                # CI & Gated Release Pipelines
+│   ├── ci.yml                        # Lint, typecheck, build, SBOM, audit, unit & E2E checks
+│   └── release.yml                   # Versioned Docker builds, Trivy scan, staging & approval gate
 │
 ├── docs/                             # Complete Technical Architecture Documentation
 │   ├── PROJECT_OVERVIEW.md
@@ -156,13 +163,35 @@ watchtower/
 │   ├── PROJECT_STRUCTURE.md
 │   ├── ENVIRONMENT_VARIABLES.md
 │   ├── PHASE_1_REPORT.md
-│   └── PHASE_6_REPORT.md
+│   ├── PHASE_6_REPORT.md
+│   ├── PHASE_7_INITIAL_AUDIT.md
+│   ├── SECURITY_AUDIT.md
+│   ├── PENETRATION_TESTING.md
+│   ├── PERFORMANCE_TESTING.md
+│   ├── PRODUCTION_ARCHITECTURE.md
+│   ├── PRODUCTION_DEPLOYMENT.md
+│   ├── DOMAIN_AND_HTTPS.md
+│   ├── CICD.md
+│   ├── DATABASE_BACKUP_AND_RECOVERY.md
+│   ├── DISASTER_RECOVERY.md
+│   ├── OBSERVABILITY.md
+│   ├── OPERATIONS_RUNBOOK.md
+│   ├── PRIVACY_AND_DATA_RETENTION.md
+│   ├── PRODUCTION_READINESS_CHECKLIST.md
+│   └── PHASE_7_REPORT.md
 │
 ├── scripts/                          # Verification and Operational Utilities
 │   ├── start-dev-services.js         # Docker dev launcher
 │   ├── verify-phase1-database.js     # Embedded PostgreSQL & Prisma push test
 │   ├── verify-redis.js               # Redis client operations test
-│   └── verify-apps-live.js           # Live API and Web server integration test
+│   ├── verify-apps-live.js           # Live API and Web server integration test
+│   ├── generate-sbom.js              # CycloneDX-Lite SBOM & license generator
+│   ├── load-benchmark.js             # Multi-concurrency API/DB load benchmark
+│   ├── db-backup-restore.js          # Encrypted PostgreSQL backup/restore & retention verifier
+│   ├── backup-postgres.sh            # Production encrypted pg_dump script
+│   ├── restore-postgres.sh           # Production checksum & pg_restore script
+│   ├── self-monitor-check.js         # External health probe for Web/API/Worker/Metrics
+│   └── staging-smoke-check.js        # Local simulated full-stack staging smoke verifier
 │
 ├── .env.example                      # Environment variables template
 ├── .env                              # Local development environment configuration

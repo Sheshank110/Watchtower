@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -151,6 +152,17 @@ export class BillingService {
     dto: CreateCheckoutSessionDto;
     meta?: BillingAuditMeta;
   }) {
+    if (
+      this.config.isProduction &&
+      !this.config.allowSandboxPayments &&
+      (params.dto.provider === SharedPaymentProvider.SANDBOX || params.dto.simulateOutcome)
+    ) {
+      throw new ForbiddenException({
+        code: ErrorCodes.FORBIDDEN,
+        message: 'Sandbox checkout simulation is disabled in production.',
+      });
+    }
+
     await this.entitlements.ensurePlansSeeded();
     const targetPlan = await this.prisma.plan.findUnique({
       where: { tier: params.dto.tier as unknown as SubscriptionTier },
@@ -371,6 +383,12 @@ export class BillingService {
         this.config.razorpayWebhookSecret,
       );
     } else if (normalized === 'sandbox') {
+      if (this.config.isProduction && !this.config.allowSandboxPayments) {
+        throw new ForbiddenException({
+          code: ErrorCodes.FORBIDDEN,
+          message: 'Sandbox payment webhooks are disabled in production.',
+        });
+      }
       providerEnum = PaymentProvider.SANDBOX;
       isValid = verifyStripeStyleWebhook(
         params.rawBody,

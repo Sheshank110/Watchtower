@@ -195,11 +195,26 @@ async function bootstrap(): Promise<void> {
     logger.warn('bullmq_notification_worker_error', { message: err.message });
   });
 
-  const reconciliation = await reconcileMonitorSchedules(prisma, queue);
-  logger.info('worker_schedules_reconciled', { ...reconciliation });
+  const healthServer = startWorkerHealthServer({
+    prisma,
+    queue,
+    getWorker: () => worker,
+    stats,
+    host: config.WORKER_HEALTH_HOST,
+    port: config.WORKER_HEALTH_PORT,
+  });
 
-  const networkReconciliation = await reconcileNetworkDeviceSchedules(prisma, networkQueue);
-  logger.info('worker_network_schedules_reconciled', { ...networkReconciliation });
+  void Promise.all([
+    reconcileMonitorSchedules(prisma, queue),
+    reconcileNetworkDeviceSchedules(prisma, networkQueue),
+  ])
+    .then(([reconciliation, networkReconciliation]) => {
+      logger.info('worker_schedules_reconciled', { ...reconciliation });
+      logger.info('worker_network_schedules_reconciled', { ...networkReconciliation });
+    })
+    .catch((err: Error) => {
+      logger.warn('worker_initial_reconciliation_deferred', { error: err.message });
+    });
 
   // Periodically reconcile DB state with BullMQ schedulers to survive Redis restarts
   const reconcileInterval = setInterval(() => {
@@ -230,15 +245,6 @@ async function bootstrap(): Promise<void> {
       logger.warn('periodic_health_scan_failed', { error: err.message });
     });
   }, config.AGENT_OFFLINE_CHECK_INTERVAL_MS);
-
-  const healthServer = startWorkerHealthServer({
-    prisma,
-    queue,
-    getWorker: () => worker,
-    stats,
-    host: config.WORKER_HEALTH_HOST,
-    port: config.WORKER_HEALTH_PORT,
-  });
 
   logger.info('worker_started', {
     concurrency: config.WORKER_CONCURRENCY,

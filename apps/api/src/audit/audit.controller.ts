@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Permissions } from '@watchtower/shared';
 import { PaginationQueryDto, paginationQuerySchema } from '@watchtower/validators';
 import { AuthGuard } from '../auth/auth.guard';
+import { RateLimitGuard } from '../common/guards/rate-limit.guard';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { TenantGuard } from '../memberships/tenant.guard';
 import { RequirePermissions } from '../permissions/permissions.decorator';
@@ -12,7 +13,7 @@ import { AuditService } from './audit.service';
 @ApiTags('Audit Logs')
 @ApiBearerAuth('JWT-auth')
 @Controller('organizations/:organizationId/audit-logs')
-@UseGuards(AuthGuard, TenantGuard, PermissionsGuard)
+@UseGuards(AuthGuard, TenantGuard, PermissionsGuard, RateLimitGuard)
 export class AuditController {
   constructor(private readonly auditService: AuditService) {}
 

@@ -353,4 +353,12 @@ All tenant management routes require `AuthGuard`, `TenantGuard`, `PermissionsGua
 - **Subscriptions, Billing & Webhooks**: `GET /api/v1/plans`, `GET .../subscription`, `POST .../subscription/checkout`, `POST .../subscription/cancel`, `GET .../billing`, `PATCH .../billing/profile`, `GET .../invoices`, `GET .../invoices/:invoiceId/download`, `GET .../payments`, and `POST /api/v1/webhooks/payments/:provider` (`@SkipCsrf()`, HMAC verified).
 - **Platform Admin (`PlatformAdminGuard`)**: `GET /api/v1/admin/overview`, `/organizations`, `/organizations/:id`, `PATCH /organizations/:id/suspension`, `/users`, `/subscriptions`, `/payments`, `/monitoring`, `/platform-health`, `/audit-logs`.
 
+---
+
+## 7. Phase 7 Observability & Correlation Contract
+
+- **Observability Metrics (`MetricsModule`)**: `GET /api/v1/metrics` (JSON) and `GET /api/v1/metrics/prometheus` (`text/plain; version=0.0.4`), guarded in production by `METRICS_AUTH_TOKEN` (`X-Metrics-Token` or `Authorization: Bearer`).
+- **Correlation & Security Headers**: Every HTTP response returns `X-Request-Id`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Resource-Policy: same-site`, and omits `X-Powered-By`.
+- **Production Guardrails**: Sandbox payment simulation/webhooks and public `/api/docs` Swagger UI are disabled in `NODE_ENV=production` unless explicitly overridden for staging.
+
 

@@ -18,7 +18,7 @@ export function startWorkerHealthServer(deps: WorkerHealthDeps): http.Server {
     const url = req.url ?? '/';
     res.setHeader('Content-Type', 'application/json');
 
-    if (url === '/health/live') {
+    if (url === '/health' || url === '/health/live') {
       res.statusCode = 200;
       res.end(
         JSON.stringify({

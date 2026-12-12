@@ -1,0 +1,624 @@
+{
+  "bomFormat": "CycloneDX-Lite",
+  "specVersion": "1.5",
+  "generatedAt": "2026-12-12T16:27:14.692Z",
+  "project": "watchtower-monorepo",
+  "componentCount": 87,
+  "licenseSummary": {
+    "MIT": 71,
+    "Apache-2.0": 14,
+    "MIT-0": 1,
+    "ISC": 1
+  },
+  "components": [
+    {
+      "workspace": "@watchtower/agent",
+      "name": "systeminformation",
+      "version": "5.33.33",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/agent",
+      "name": "zod",
+      "version": "3.25.76",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/agent",
+      "name": "@types/jest",
+      "version": "29.5.14",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/agent",
+      "name": "@types/node",
+      "version": "22.20.5",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/agent",
+      "name": "jest",
+      "version": "29.7.0",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/agent",
+      "name": "ts-jest",
+      "version": "29.4.15",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/agent",
+      "name": "typescript",
+      "version": "5.9.3",
+      "scope": "dev",
+      "license": "Apache-2.0"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "@nestjs/common",
+      "version": "10.4.22",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "@nestjs/config",
+      "version": "3.3.0",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "@nestjs/core",
+      "version": "10.4.22",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "@nestjs/platform-express",
+      "version": "10.4.22",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "@nestjs/platform-socket.io",
+      "version": "10.4.22",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "@nestjs/swagger",
+      "version": "8.1.1",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "@nestjs/terminus",
+      "version": "10.3.0",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "@nestjs/websockets",
+      "version": "10.4.22",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "argon2",
+      "version": "0.45.2",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "bullmq",
+      "version": "5.81.5",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "cookie-parser",
+      "version": "1.4.7",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "ioredis",
+      "version": "5.11.1",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "jsonwebtoken",
+      "version": "9.0.3",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "nodemailer",
+      "version": "10.6.3",
+      "scope": "required",
+      "license": "MIT-0"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "reflect-metadata",
+      "version": "0.2.2",
+      "scope": "required",
+      "license": "Apache-2.0"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "rxjs",
+      "version": "7.8.2",
+      "scope": "required",
+      "license": "Apache-2.0"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "socket.io",
+      "version": "4.8.4",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "zod",
+      "version": "3.25.76",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "@nestjs/cli",
+      "version": "10.4.9",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "@nestjs/testing",
+      "version": "10.4.22",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "@types/cookie-parser",
+      "version": "1.4.10",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "@types/express",
+      "version": "5.0.6",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "@types/jest",
+      "version": "29.5.14",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "@types/jsonwebtoken",
+      "version": "9.0.10",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "@types/node",
+      "version": "22.20.5",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "@types/nodemailer",
+      "version": "8.0.2",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "@types/supertest",
+      "version": "6.0.3",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "jest",
+      "version": "29.7.0",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "supertest",
+      "version": "7.3.2",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "ts-jest",
+      "version": "29.4.15",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/api",
+      "name": "typescript",
+      "version": "5.9.3",
+      "scope": "dev",
+      "license": "Apache-2.0"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "@radix-ui/react-slot",
+      "version": "1.5.0",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "class-variance-authority",
+      "version": "0.7.1",
+      "scope": "required",
+      "license": "Apache-2.0"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "clsx",
+      "version": "2.1.1",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "lucide-react",
+      "version": "0.475.0",
+      "scope": "required",
+      "license": "ISC"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "next",
+      "version": "15.5.29",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "next-themes",
+      "version": "0.4.6",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "react",
+      "version": "19.3.1",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "react-dom",
+      "version": "19.3.1",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "recharts",
+      "version": "2.15.4",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "tailwind-merge",
+      "version": "3.7.0",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "@playwright/test",
+      "version": "1.65.1",
+      "scope": "dev",
+      "license": "Apache-2.0"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "@testing-library/jest-dom",
+      "version": "6.9.1",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "@testing-library/react",
+      "version": "16.3.3",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "@types/jest",
+      "version": "29.5.14",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "@types/node",
+      "version": "22.20.5",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "@types/react",
+      "version": "19.3.0",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "@types/react-dom",
+      "version": "19.3.0",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "autoprefixer",
+      "version": "10.6.2",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "eslint-config-next",
+      "version": "15.5.29",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "jest",
+      "version": "29.7.0",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "jest-environment-jsdom",
+      "version": "29.7.0",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "postcss",
+      "version": "8.5.33",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "tailwindcss",
+      "version": "3.4.19",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "ts-jest",
+      "version": "29.4.15",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/web",
+      "name": "typescript",
+      "version": "5.9.3",
+      "scope": "dev",
+      "license": "Apache-2.0"
+    },
+    {
+      "workspace": "@watchtower/worker",
+      "name": "bullmq",
+      "version": "5.81.5",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/worker",
+      "name": "ioredis",
+      "version": "5.11.1",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/worker",
+      "name": "@types/jest",
+      "version": "29.5.14",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/worker",
+      "name": "@types/node",
+      "version": "22.20.5",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/worker",
+      "name": "ioredis-mock",
+      "version": "8.13.1",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/worker",
+      "name": "jest",
+      "version": "29.7.0",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/worker",
+      "name": "ts-jest",
+      "version": "29.4.15",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/worker",
+      "name": "typescript",
+      "version": "5.9.3",
+      "scope": "dev",
+      "license": "Apache-2.0"
+    },
+    {
+      "workspace": "@watchtower/database",
+      "name": "@prisma/client",
+      "version": "6.19.3",
+      "scope": "required",
+      "license": "Apache-2.0"
+    },
+    {
+      "workspace": "@watchtower/database",
+      "name": "@types/node",
+      "version": "22.20.5",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/database",
+      "name": "prisma",
+      "version": "6.19.3",
+      "scope": "dev",
+      "license": "Apache-2.0"
+    },
+    {
+      "workspace": "@watchtower/database",
+      "name": "typescript",
+      "version": "5.9.3",
+      "scope": "dev",
+      "license": "Apache-2.0"
+    },
+    {
+      "workspace": "@watchtower/monitoring",
+      "name": "net-snmp",
+      "version": "3.29.3",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/monitoring",
+      "name": "@types/jest",
+      "version": "29.5.14",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/monitoring",
+      "name": "@types/net-snmp",
+      "version": "3.23.0",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/monitoring",
+      "name": "@types/node",
+      "version": "22.20.5",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/monitoring",
+      "name": "jest",
+      "version": "29.7.0",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/monitoring",
+      "name": "ts-jest",
+      "version": "29.4.15",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/monitoring",
+      "name": "typescript",
+      "version": "5.9.3",
+      "scope": "dev",
+      "license": "Apache-2.0"
+    },
+    {
+      "workspace": "@watchtower/shared",
+      "name": "@types/node",
+      "version": "22.20.5",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/shared",
+      "name": "typescript",
+      "version": "5.9.3",
+      "scope": "dev",
+      "license": "Apache-2.0"
+    },
+    {
+      "workspace": "@watchtower/validators",
+      "name": "zod",
+      "version": "3.25.76",
+      "scope": "required",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/validators",
+      "name": "@types/node",
+      "version": "22.20.5",
+      "scope": "dev",
+      "license": "MIT"
+    },
+    {
+      "workspace": "@watchtower/validators",
+      "name": "typescript",
+      "version": "5.9.3",
+      "scope": "dev",
+      "license": "Apache-2.0"
+    }
+  ]
+}

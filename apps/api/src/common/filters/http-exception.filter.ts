@@ -6,9 +6,12 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import * as crypto from 'node:crypto';
 import { Request, Response } from 'express';
 import { ApiErrorResponse, ErrorCodes } from '@watchtower/shared';
 import { ZodError } from 'zod';
+import { sanitizeUrlForLogs } from '../interceptors/logging.interceptor';
+import { requestMetricsRegistry } from '../observability/request-metrics.registry';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -17,7 +20,11 @@ export class HttpExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
-    const request = ctx.getRequest<Request>();
+    const request = ctx.getRequest<Request & { correlationId?: string; _loggedDurationRecorded?: boolean }>();
+    const correlationId = request.correlationId || crypto.randomUUID();
+    if (!response.headersSent) {
+      response.setHeader('X-Request-Id', correlationId);
+    }
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let code: string = ErrorCodes.INTERNAL_SERVER_ERROR;
@@ -51,9 +58,13 @@ export class HttpExceptionFilter implements ExceptionFilter {
       }));
     } else if (exception instanceof Error) {
       this.logger.error(
-        `Unhandled exception on ${request.method} ${request.url}: ${exception.message}`,
+        `[${correlationId}] Unhandled exception on ${request.method} ${sanitizeUrlForLogs(request.url)}: ${exception.message}`,
         exception.stack,
       );
+    }
+
+    if (!request._loggedDurationRecorded) {
+      requestMetricsRegistry.record(status, 0);
     }
 
     const errorResponse: ApiErrorResponse = {

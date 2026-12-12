@@ -20,6 +20,7 @@ import {
   CurrentUser,
   TenantContext,
 } from '../common/decorators/auth-context.decorator';
+import { RateLimitGuard } from '../common/guards/rate-limit.guard';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { RequirePermissions } from '../permissions/permissions.decorator';
 import { PermissionsGuard } from '../permissions/permissions.guard';
@@ -29,7 +30,7 @@ import { TenantGuard } from './tenant.guard';
 @ApiTags('Organization Members')
 @ApiBearerAuth('JWT-auth')
 @Controller('organizations/:organizationId/members')
-@UseGuards(AuthGuard, TenantGuard, PermissionsGuard)
+@UseGuards(AuthGuard, TenantGuard, PermissionsGuard, RateLimitGuard)
 export class MembershipsController {
   constructor(private readonly membershipsService: MembershipsService) {}
 

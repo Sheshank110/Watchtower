@@ -23,6 +23,7 @@ import { IntegrationsModule } from './integrations/integrations.module';
 import { InvitationsModule } from './invitations/invitations.module';
 import { IoTDevicesModule } from './iot-devices/iot-devices.module';
 import { MembershipsModule } from './memberships/memberships.module';
+import { MetricsModule } from './metrics/metrics.module';
 import { MonitoringModule } from './monitoring/monitoring.module';
 import { MonitorsModule } from './monitors/monitors.module';
 import { NetworkDevicesModule } from './network-devices/network-devices.module';
@@ -69,6 +70,7 @@ import { UsersModule } from './users/users.module';
     MonitorsModule,
     IncidentsModule,
     EventsModule,
+    MetricsModule,
     HealthModule,
   ],
   providers: [

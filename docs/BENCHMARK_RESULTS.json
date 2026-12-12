@@ -1,0 +1,129 @@
+{
+  "executedAt": "2026-12-12T16:38:42.570Z",
+  "environment": {
+    "platform": "win32 10.0.26300 (x64)",
+    "cpus": 16,
+    "cpuModel": "13th Gen Intel(R) Core(TM) i5-13500H",
+    "totalMemGb": 15.7,
+    "nodeVersion": "v24.21.0",
+    "database": "Embedded PostgreSQL 18.7 (single localhost node)",
+    "note": "Controlled local single-node measurements only; not multi-node cloud SLA guarantees."
+  },
+  "seededDataset": {
+    "organizations": 1,
+    "monitors": 5,
+    "monitorCheckResults": 2500,
+    "enrolledAgents": 1
+  },
+  "scenarios": [
+    {
+      "scenario": "Liveness Probe (100 concurrent, 500 reqs)",
+      "concurrency": 100,
+      "totalRequests": 500,
+      "succeeded": 500,
+      "failed": 0,
+      "statusCounts": {
+        "200": 500
+      },
+      "errorRatePct": 0,
+      "totalWallMs": 239,
+      "reqPerSec": 2089.98,
+      "minMs": 7.48,
+      "p50Ms": 45.98,
+      "p95Ms": 56.99,
+      "p99Ms": 66.5,
+      "maxMs": 68.69
+    },
+    {
+      "scenario": "Liveness Probe Burst (500 concurrent, 1,000 reqs)",
+      "concurrency": 500,
+      "totalRequests": 1000,
+      "succeeded": 1000,
+      "failed": 0,
+      "statusCounts": {
+        "200": 1000
+      },
+      "errorRatePct": 0,
+      "totalWallMs": 314,
+      "reqPerSec": 3187.77,
+      "minMs": 37.67,
+      "p50Ms": 131.1,
+      "p95Ms": 223.11,
+      "p99Ms": 286.01,
+      "maxMs": 287.68
+    },
+    {
+      "scenario": "Dashboard Overview Read (100 concurrent, 300 reqs)",
+      "concurrency": 100,
+      "totalRequests": 300,
+      "succeeded": 300,
+      "failed": 0,
+      "statusCounts": {
+        "200": 300
+      },
+      "errorRatePct": 0,
+      "totalWallMs": 1483,
+      "reqPerSec": 202.34,
+      "minMs": 289.86,
+      "p50Ms": 439.76,
+      "p95Ms": 687.84,
+      "p99Ms": 742.08,
+      "maxMs": 778.58
+    },
+    {
+      "scenario": "Analytics Over 2,500 Checks (50 concurrent, 200 reqs)",
+      "concurrency": 50,
+      "totalRequests": 200,
+      "succeeded": 200,
+      "failed": 0,
+      "statusCounts": {
+        "200": 200
+      },
+      "errorRatePct": 0,
+      "totalWallMs": 2869,
+      "reqPerSec": 69.7,
+      "minMs": 203.37,
+      "p50Ms": 691.33,
+      "p95Ms": 773.12,
+      "p99Ms": 785.27,
+      "maxMs": 820.75
+    },
+    {
+      "scenario": "Agent Heartbeat Ingestion (100 concurrent, 300 reqs)",
+      "concurrency": 100,
+      "totalRequests": 300,
+      "succeeded": 60,
+      "failed": 240,
+      "statusCounts": {
+        "200": 60,
+        "429": 240
+      },
+      "errorRatePct": 80,
+      "totalWallMs": 399,
+      "reqPerSec": 751.11,
+      "minMs": 43.27,
+      "p50Ms": 85.66,
+      "p95Ms": 221.25,
+      "p99Ms": 396.34,
+      "maxMs": 398.26
+    },
+    {
+      "scenario": "Paginated Check History (100 concurrent, 500 reqs)",
+      "concurrency": 100,
+      "totalRequests": 500,
+      "succeeded": 500,
+      "failed": 0,
+      "statusCounts": {
+        "200": 500
+      },
+      "errorRatePct": 0,
+      "totalWallMs": 968,
+      "reqPerSec": 516.45,
+      "minMs": 164.13,
+      "p50Ms": 190.98,
+      "p95Ms": 205.76,
+      "p99Ms": 208.04,
+      "maxMs": 215.2
+    }
+  ]
+}

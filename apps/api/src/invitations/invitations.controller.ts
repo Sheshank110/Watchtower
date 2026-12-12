@@ -27,6 +27,7 @@ import {
   CurrentUser,
   TenantContext,
 } from '../common/decorators/auth-context.decorator';
+import { RateLimitGuard } from '../common/guards/rate-limit.guard';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { TenantGuard } from '../memberships/tenant.guard';
 import { RequirePermissions } from '../permissions/permissions.decorator';
@@ -36,7 +37,7 @@ import { InvitationsService } from './invitations.service';
 @ApiTags('Team Invitations')
 @ApiBearerAuth('JWT-auth')
 @Controller()
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, RateLimitGuard)
 export class InvitationsController {
   constructor(private readonly invitationsService: InvitationsService) {}
 

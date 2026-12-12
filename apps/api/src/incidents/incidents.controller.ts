@@ -28,6 +28,7 @@ import {
   AuthenticatedPrincipal,
   CurrentUser,
 } from '../common/decorators/auth-context.decorator';
+import { RateLimitGuard } from '../common/guards/rate-limit.guard';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { TenantGuard } from '../memberships/tenant.guard';
 import { RequirePermissions } from '../permissions/permissions.decorator';
@@ -37,7 +38,7 @@ import { IncidentsService } from './incidents.service';
 @ApiTags('Incidents')
 @ApiBearerAuth('JWT-auth')
 @Controller('organizations/:organizationId/incidents')
-@UseGuards(AuthGuard, TenantGuard, PermissionsGuard)
+@UseGuards(AuthGuard, TenantGuard, PermissionsGuard, RateLimitGuard)
 export class IncidentsController {
   constructor(private readonly incidentsService: IncidentsService) {}
 

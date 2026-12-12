@@ -1,0 +1,104 @@
+name: Watchtower CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-unit:
+    name: Lint, Typecheck, Build & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm db:generate
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: TypeScript strict typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm exec turbo run test --concurrency=2
+
+      - name: Build all packages and apps
+        run: pnpm build
+
+      - name: Generate SBOM & dependency security audit
+        run: |
+          node scripts/generate-sbom.js
+          pnpm audit --prod --audit-level=critical
+
+  api-e2e:
+    name: PostgreSQL & Redis E2E + Security Suites
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: watchtower
+          POSTGRES_PASSWORD: watchtower_ci_password
+          POSTGRES_DB: watchtower_ci
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd="pg_isready -U watchtower -d watchtower_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - "6379:6379"
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client and deploy migrations
+        env:
+          DATABASE_URL: postgresql://watchtower:watchtower_ci_password@localhost:5432/watchtower_ci?schema=public
+        run: |
+          pnpm db:generate
+          pnpm --filter @watchtower/database db:migrate:deploy
+
+      - name: Run API & Security E2E Suites
+        env:
+          NODE_ENV: test
+          REDIS_URL: redis://localhost:6379/0
+        run: pnpm --filter @watchtower/api exec jest --config test/jest-e2e.json --runInBand

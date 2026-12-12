@@ -955,6 +955,13 @@ CREATE POLICY tenant_isolation_policy ON monitors
 - **Notifications & Escalation**: Extended `NotificationChannel` (`secretHash`, `secretPrefix`, `secretEnc`, `eventsJson`, `lastTestedAt`, `lastTestStatus`) and added `InAppNotification`, `NotificationPreference`, `NotificationDelivery`, `OrgAlertRule`, `AlertEscalationState`, and `MaintenanceWindow`.
 - **Analytics, Subscriptions & Billing**: Added `SubscriptionTier.BUSINESS`, expanded `Plan` pricing & resource limits, added `BillingInterval`, `PaymentProvider`, `PaymentStatus`, `InvoiceStatus`, `Report`, `BillingProfile`, `Payment`, `Invoice`, `PaymentWebhookEvent` (`@@unique([provider, externalEventId])`), and `UsageRecord` (`@@unique([organizationId, idempotencyKey])`).
 
+---
+
+## 9. Phase 7 Database Reliability, Backups & Retention Governance
+
+- **Backup & Restore Automation (`scripts/backup-postgres.sh`, `scripts/restore-postgres.sh`)**: Encrypted `pg_dump --format=custom --compress=9` archives with `.sha256` verification and transactional `pg_restore` into isolated targets.
+- **Data Retention Boundaries**: Configurable telemetry check pruning (`DATA_RETENTION_CHECK_DAYS`, default `90` days) explicitly exempts `Invoice`, `Payment`, and `AuditLog` (`DATA_RETENTION_AUDIT_DAYS`, default `365` days), verified via [scripts/db-backup-restore.js](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/scripts/db-backup-restore.js).
+
 
 
 

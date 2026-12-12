@@ -2,7 +2,13 @@ import * as crypto from 'node:crypto';
 import * as dns from 'node:dns/promises';
 import * as http from 'node:http';
 import * as https from 'node:https';
-import { isProhibitedIpAddress } from './target-validator';
+import * as net from 'node:net';
+import { MonitorType } from '@watchtower/shared';
+import {
+  createPinnedLookup,
+  isProhibitedIpAddress,
+  ResolvedAddress,
+} from './target-validator';
 
 export interface SignedWebhookDispatchInput {
   url: string;
@@ -106,6 +112,7 @@ function postJsonWithTimeout(
   rawBody: string,
   headers: Record<string, string>,
   timeoutMs: number,
+  lookup?: http.RequestOptions['lookup'],
 ): Promise<{ statusCode: number; bodyText: string }> {
   return new Promise((resolve, reject) => {
     const isHttps = url.protocol === 'https:';
@@ -115,6 +122,7 @@ function postJsonWithTimeout(
       {
         method: 'POST',
         timeout: timeoutMs,
+        ...(lookup ? { lookup } : {}),
         headers: {
           'Content-Type': 'application/json',
           'Content-Length': String(Buffer.byteLength(rawBody, 'utf8')),
@@ -158,6 +166,28 @@ export async function sendSignedWebhookNotification(
       input.url,
       Boolean(input.allowPrivateNetworkTargets),
     );
+    let pinnedLookup: http.RequestOptions['lookup'] | undefined;
+    if (!input.allowPrivateNetworkTargets) {
+      const cleanHost = parsedUrl.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+      const ipVersion = net.isIP(cleanHost);
+      const resolvedAddresses: ResolvedAddress[] = ipVersion
+        ? [{ address: cleanHost, family: ipVersion as 4 | 6 }]
+        : (await dns.lookup(cleanHost, { all: true })).map((entry) => ({
+            address: entry.address,
+            family: entry.family as 4 | 6,
+          }));
+      if (resolvedAddresses.some((entry) => isProhibitedIpAddress(entry.address))) {
+        throw new Error('Resolved webhook address violates SSRF policy');
+      }
+      pinnedLookup = createPinnedLookup({
+        type: MonitorType.HTTP,
+        originalTarget: input.url,
+        hostname: cleanHost,
+        port: parsedUrl.port ? Number(parsedUrl.port) : null,
+        url: parsedUrl,
+        resolvedAddresses,
+      }) as http.RequestOptions['lookup'];
+    }
     const bodyObject = {
       eventType: input.eventType,
       deliveredAt: new Date().toISOString(),
@@ -175,6 +205,7 @@ export async function sendSignedWebhookNotification(
         'X-Watchtower-Event': input.eventType,
       },
       timeoutMs,
+      pinnedLookup,
     );
 
     const ok = res.statusCode >= 200 && res.statusCode < 300;

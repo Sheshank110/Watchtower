@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Param,
   ParseUUIDPipe,
@@ -10,7 +11,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Permissions } from '@watchtower/shared';
+import { ErrorCodes, Permissions } from '@watchtower/shared';
 import {
   CreateOrganizationDto,
   UpdateOrganizationDto,
@@ -25,6 +26,7 @@ import {
   CurrentUser,
   TenantContext,
 } from '../common/decorators/auth-context.decorator';
+import { RateLimitGuard } from '../common/guards/rate-limit.guard';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { TenantGuard } from '../memberships/tenant.guard';
 import { RequirePermissions } from '../permissions/permissions.decorator';
@@ -34,7 +36,7 @@ import { OrganizationsService } from './organizations.service';
 @ApiTags('Organizations')
 @ApiBearerAuth('JWT-auth')
 @Controller('organizations')
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, RateLimitGuard)
 export class OrganizationsController {
   constructor(private readonly organizationsService: OrganizationsService) {}
 
@@ -46,6 +48,12 @@ export class OrganizationsController {
     dto: CreateOrganizationDto,
     @Req() req: Request,
   ) {
+    if (user.authType !== 'jwt') {
+      throw new ForbiddenException({
+        code: ErrorCodes.FORBIDDEN,
+        message: 'Creating an organization requires a user JWT session.',
+      });
+    }
     return this.organizationsService.createOrganization(user.id, dto, {
       ipAddress: req.ip,
       userAgent: req.get('user-agent'),

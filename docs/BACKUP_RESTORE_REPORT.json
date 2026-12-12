@@ -1,0 +1,24 @@
+{
+  "executedAt": "2026-12-12T16:41:19.989Z",
+  "databaseEngine": "PostgreSQL 18.7 (isolated verification databases)",
+  "backupArchiveBytes": 1854,
+  "sha256": "c1e0309eb57080ec543f8a879856cdc75002115647a5fc2d977322c3d91cc6f7",
+  "aes256GcmTamperRejected": true,
+  "backupDurationMs": 17,
+  "restoreDurationMs": 265,
+  "totalExerciseDurationMs": 18260,
+  "restoredCounts": {
+    "users": 1,
+    "organizations": 1,
+    "monitors": 1,
+    "checksBeforeRetention": 2,
+    "checksAfter90dRetention": 1,
+    "invoicesPreserved": 1,
+    "auditLogsPreserved": 1
+  },
+  "productionCliTooling": {
+    "backupScript": "scripts/backup-postgres.sh",
+    "restoreScript": "scripts/restore-postgres.sh",
+    "note": "pg_dump/pg_restore run natively inside production Linux/Docker postgres:16-alpine containers."
+  }
+}

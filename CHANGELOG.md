@@ -1,5 +1,18 @@
 # WATCHTOWER — Changelog
 
+## [0.7.0] — Phase 7: Final Security Audit, QA & Production Release Preparation
+
+### Security & Hardening
+- **Production Sandbox & Webhook Locks (`apps/api/src/billing/`)**: Disabled `PaymentProvider.SANDBOX` checkout, `simulateOutcome`, and `/webhooks/payments/sandbox` in `production` unless `ALLOW_SANDBOX_PAYMENTS=true`; required `req.rawBody` on production Stripe/Razorpay webhooks and rate-limited `PaymentWebhooksController`.
+- **API-Key Tenant & Profile Isolation (`dashboard/`, `users/`, `organizations/`)**: Scoped `DashboardService` strictly to `apiKeyOrganizationId` + `apiKeyScopes` and blocked API keys from `/users/me` and `POST /organizations`.
+- **Production Env Validation (`packages/validators/src/env.validator.ts`)**: Enforced `.superRefine` rejecting dev `JWT_SECRET`, `ENCRYPTION_KEY`, placeholder webhook secrets, insecure `APP_URL`, `COOKIE_SECURE=false`, and `PAYMENT_PROVIDER=sandbox` in production.
+- **HTTP Headers, Correlation IDs, Rate Limits & SSRF (`apps/api/src/main.ts`, `apps/web/next.config.mjs`, `packages/monitoring`)**: Added CSP + security headers, cross-platform Next.js standalone build config, pre-guard `X-Request-Id` assignment, bounded `1mb` request body caps preserving `req.rawBody`, `RateLimitGuard` bounded fallback eviction, URL secret redaction, production Swagger gating, shutdown hooks, and `createPinnedLookup` pinning on webhook dispatch.
+- **Supply Chain (`pnpm-workspace.yaml`, `scripts/generate-sbom.js`)**: Applied security overrides eliminating the `CRITICAL` production advisory (`cross-spawn`) and generated [docs/SBOM_INVENTORY.json](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/SBOM_INVENTORY.json).
+
+### Reliability, DevOps & Observability
+- **Metrics & Self-Monitoring (`apps/api/src/metrics/`, `apps/worker/`, `scripts/self-monitor-check.js`)**: Added `MetricsModule` (`/api/v1/metrics` JSON and `/metrics/prometheus` text guarded by `METRICS_AUTH_TOKEN`), non-blocking worker `/health` + `/health/live` health endpoints, and standalone external self-monitor script.
+- **Backups, Docker, HTTPS & CI/CD**: Added `scripts/backup-postgres.sh`, `scripts/restore-postgres.sh`, `scripts/db-backup-restore.js`, `infrastructure/docker/Dockerfile.worker`, hardened `Dockerfile.api`/`Dockerfile.web`/`docker-compose.yml`, parameterized `infrastructure/caddy/Caddyfile`, `.github/workflows/{ci,release}.yml`, load benchmark harness (`scripts/load-benchmark.js`), local staging smoke harness (`scripts/staging-smoke-check.js`), and full Phase 7 QA/DR/Operations documentation.
+
 ## [0.6.0] — Phase 6: Complete SaaS Product, Dashboard, Notifications & Billing
 
 ### Added

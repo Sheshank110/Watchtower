@@ -220,6 +220,15 @@ Audit log entries are append-only; application database credentials are restrict
 - **Signed Outbound Webhooks & Telegram Tokens**: Channel credentials are AES-256-GCM encrypted; outbound webhooks enforce HTTPS/SSRF rules in production and sign payloads with timestamped HMAC-SHA256 headers (`X-Watchtower-Signature`).
 - **Signed Idempotent Payment Webhooks & Backend Quotas**: `POST /api/v1/webhooks/payments/:provider` verifies raw-body HMAC signatures (`Stripe`/`Razorpay`/`Sandbox`), deduplicates via `PaymentWebhookEvent`, never stores raw card/CVV fields, and enforces plan quotas server-side in `EntitlementsService`.
 
+---
+
+## 12. Phase 7 Security Audit Hardening & Supply-Chain Controls
+
+- **Production Secret & Config Enforcement (`validateEnv`)**: Rejects default development `JWT_SECRET`/`ENCRYPTION_KEY`/webhook secrets, insecure `http://` `APP_URL`, `COOKIE_SECURE=false`, and `PAYMENT_PROVIDER=sandbox` (without `ALLOW_SANDBOX_PAYMENTS=true`) in `NODE_ENV=production`.
+- **API-Key Tenant & Privilege Boundaries**: `DashboardService` enforces `apiKeyOrganizationId` + `apiKeyScopes`, and `UsersController` / `POST /organizations` block `authType === 'api_key'` callers from accessing or mutating user profiles or creating new tenants.
+- **Production Billing Lock & Webhook DNS Pinning**: `BillingService` rejects `SANDBOX` checkouts/webhooks in production; `notification.dispatcher.ts` pins validated DNS resolutions via `createPinnedLookup` to prevent outbound webhook DNS rebinding.
+- **Supply-Chain & Runtime Controls**: `pnpm-workspace.yaml` patched `cross-spawn` (eliminating the lone `CRITICAL` prod advisory) alongside `js-yaml`, `qs`, `body-parser`, `lodash`, `engine.io`, `ws`, `postcss`, `tmp`, and `picomatch`; [docs/SBOM_INVENTORY.json](file:///d:/Sheshank-projects/Web%20dev/Projects/Watchtower/docs/SBOM_INVENTORY.json) inventories workspace dependencies.
+
 
 
 

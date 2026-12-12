@@ -386,6 +386,14 @@ To achieve live dashboard responsiveness without polling the database repeatedly
 - **Notifications & Escalations (`NotificationsModule`, `AlertsModule`, `apps/worker`)**: Supports Email (`EmailService`), Telegram Bot API, HMAC-signed SSRF-guarded Webhooks (`X-Watchtower-Signature`), and In-App notifications (`EventsGateway` JWT+org verified WebSocket broadcasts + polling fallback) backed by `OrgAlertRule`, `AlertEscalationState`, `MaintenanceWindow`, and `watchtower-notifications` BullMQ worker processing.
 - **Analytics, Subscriptions & Billing (`ReportsModule`, `BillingModule`, `EntitlementsService`)**: Computes historical uptime/MTTR/MTTA ratios with non-SLA disclaimers and CSV/PDF export; enforces central `Plan` quotas on resource creation (`403 QUOTA_EXCEEDED`); processes verified Stripe/Razorpay/Sandbox webhooks idempotently (`PaymentWebhookEvent`) before upgrading subscriptions and issuing taxed `Invoice` PDFs.
 
+---
+
+## 11. Phase 7 Implementation Notes (Security Hardening, Observability & Release Readiness)
+
+- **Hardened Gateway & Runtime (`apps/api/src/main.ts`, `apps/web/next.config.mjs`)**: Pre-guard correlation middleware assigns `X-Request-Id` on every response (including `401`/`403`/`429`), sets strict security HTTP headers + CSP, enforces `1mb` request body caps preserving `req.rawBody`, disables `x-powered-by`, gates Swagger behind `ENABLE_SWAGGER`, enables shutdown hooks, and sets cross-platform Next.js standalone output (`output: 'standalone'` on Linux/Docker).
+- **Observability & Self-Monitoring (`MetricsModule`, `scripts/self-monitor-check.js`)**: Exposes `/api/v1/metrics` and `/api/v1/metrics/prometheus` protected by `METRICS_AUTH_TOKEN`, logs sanitized JSON request telemetry (`LoggingInterceptor`, `HttpExceptionFilter`), and validates worker/web/API health externally.
+- **Production Deployment Topology (`infrastructure/`, `.github/workflows/`)**: Multi-stage Dockerfiles for `web`, `api`, and `worker` with `HEALTHCHECK` and non-root UIDs, internal-network Compose isolation (`backend-net`), parameterized Caddy automatic HTTPS, and CI/CD pipelines with a manual `production` approval gate.
+
 
 
 
